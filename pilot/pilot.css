@@ -11,3 +11,10 @@
 .pilot .hero-actions{margin-top:18px}
 .pilot button:disabled{opacity:.55;cursor:wait}
 .pilot #revision-list{margin-bottom:12px}
+.pilot .draft-form{border:1px solid var(--line);background:var(--bg);padding:16px;border-radius:4px;margin:16px 0}
+.pilot .draft-form h3,.pilot #read-panel>h3{margin:16px 0 10px}
+.pilot .session-form{border:1px solid var(--line);border-radius:4px;padding:12px;margin:10px 0}
+.pilot .revision-details{margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pilot #draft-message,.pilot #review-message,.pilot #catalog-message{font-size:14px;color:var(--accent);overflow-wrap:anywhere}
+.pilot #catalog-list article{border:1px solid var(--line);padding:12px;margin:8px 0;border-radius:4px}
+.pilot #catalog-list article p{margin:4px 0}
