@@ -18,3 +18,13 @@
 .pilot #draft-message,.pilot #review-message,.pilot #catalog-message{font-size:14px;color:var(--accent);overflow-wrap:anywhere}
 .pilot #catalog-list article{border:1px solid var(--line);padding:12px;margin:8px 0;border-radius:4px}
 .pilot #catalog-list article p{margin:4px 0}
+.pilot .directory-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:8px 0 16px}
+.pilot .directory-types h4{grid-column:1/-1;margin:10px 0 2px}
+.pilot .directory-types label{display:flex;align-items:flex-start;gap:8px;font-size:13px;margin:2px 0}
+.pilot .directory-types input{flex:none;accent-color:var(--accent);width:17px;height:17px}
+.pilot #directory-list article{border:1px solid var(--line);padding:14px;margin:10px 0;border-radius:4px;overflow-wrap:anywhere}
+.pilot #directory-list .directory-row{padding:10px 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.pilot #directory-list article p{margin:5px 0}
+.pilot .directory-search{margin-top:18px}
+.pilot #directory-message,.pilot #organization-message,.pilot #venue-message,.pilot #member-message{font-size:14px;color:var(--accent);overflow-wrap:anywhere}
+@media(max-width:520px){.pilot .directory-types{grid-template-columns:1fr}}

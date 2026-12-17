@@ -44,6 +44,38 @@
 <p id="context-message" role="status"></p>
 <div id="roles"></div>
 <div class="hero-actions"><button id="refresh-context" class="action secondary" type="button">Перевірити права ще раз</button></div>
+<section id="admin-directory-panel" class="section" hidden>
+<div class="section-head"><h2>Учасники простору</h2><button id="directory-refresh" class="action secondary" type="button">Оновити</button></div>
+<p class="meta">Тільки для адміністратора міста. Організація може належати до кількох напрямів і не обов’язково мати власний майданчик.</p>
+<p id="directory-message" role="status"></p>
+<div class="hero-actions"><button id="organization-new" type="button" class="action">Додати організацію</button></div>
+<form id="organization-form" class="draft-form" hidden>
+<h3 id="organization-heading">Організація</h3>
+<div class="field"><label for="organization-name">Назва організації</label><input id="organization-name" required maxlength="200"></div>
+<fieldset><legend>Напрями (від 1 до 10)</legend><div id="organization-types" class="directory-types"></div></fieldset>
+<div class="field"><label for="organization-status">Статус</label><select id="organization-status"><option value="pending">Очікує підтвердження</option><option value="active">Активна</option><option value="suspended">Призупинена</option></select></div>
+<p id="organization-message" role="status"></p><div class="hero-actions"><button class="action" type="submit">Зберегти організацію</button><button id="organization-cancel" class="action secondary" type="button">Закрити</button></div>
+</form>
+<form id="venue-form" class="draft-form" hidden>
+<h3 id="venue-heading">Майданчик</h3><p id="venue-org" class="meta"></p>
+<div class="field"><label for="venue-name">Назва майданчика</label><input id="venue-name" required maxlength="200"></div>
+<div class="form-grid"><div class="field"><label for="venue-district">Район</label><select id="venue-district" required></select></div><div class="field"><label for="venue-type">Тип майданчика</label><select id="venue-type" required></select></div></div>
+<div class="field"><label for="venue-address">Адреса (необов’язково)</label><input id="venue-address" maxlength="500"></div>
+<div class="field"><label for="venue-status">Статус</label><select id="venue-status"><option value="pending">Очікує підтвердження</option><option value="active">Активний</option><option value="suspended">Призупинений</option></select></div>
+<p id="venue-message" role="status"></p><div class="hero-actions"><button class="action" type="submit">Зберегти майданчик</button><button id="venue-cancel" type="button" class="action secondary">Закрити</button></div>
+</form>
+<form id="member-form" class="draft-form" hidden>
+<h3>Доступ представника</h3><p id="member-org" class="meta"></p>
+<p class="meta">Спочатку створіть окремий підтверджений обліковий запис у Supabase Auth. Тут призначаються лише права організації, а не створюється пароль.</p>
+<div class="field"><label for="member-email">Email</label><input id="member-email" type="email" required></div>
+<div class="field"><label for="member-uid">User UID з Authentication → Users</label><input id="member-uid" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" maxlength="36" spellcheck="false"></div>
+<div class="field"><label for="member-role">Роль</label><select id="member-role"><option value="editor">Редактор</option><option value="owner">Власник організації</option><option value="viewer">Перегляд</option></select></div>
+<p id="member-message" role="status"></p><div class="hero-actions"><button class="action" type="submit">Призначити доступ</button><button id="member-cancel" class="action secondary" type="button">Закрити</button></div>
+</form>
+<div class="field directory-search"><label for="directory-search">Пошук серед завантажених організацій</label><input id="directory-search" type="search" placeholder="Назва або напрям"></div>
+<div id="directory-list"></div>
+<div class="hero-actions"><button id="directory-prev" class="action secondary" type="button">Попередні</button><button id="directory-next" class="action secondary" type="button">Наступні</button></div>
+</section>
 <section id="read-panel" class="section" hidden>
 <div class="section-head"><h2>Робочий кабінет</h2><button id="load-revisions" class="action secondary" type="button">Оновити</button></div>
 <p class="meta">Відображаються лише дані, доступні за вашою роллю. Пілот: не вводьте справжні події чи персональні дані учасників.</p>
