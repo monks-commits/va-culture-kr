@@ -1,0 +1,13 @@
+.pilot{max-width:760px}
+.pilot .workspace-panel{margin-bottom:18px}
+.pilot .field{margin-bottom:16px}
+.pilot .check{align-items:flex-start;margin-bottom:12px}
+.pilot .check input{flex:none}
+.pilot .workspace-panel h2{margin:0 0 15px}
+.pilot .origin{font-weight:650;overflow-wrap:anywhere;color:var(--accent)}
+.pilot #context-message,.pilot #read-message{margin:18px 0;overflow-wrap:anywhere}
+.pilot #roles article,.pilot #revision-list article{border:1px solid var(--line);padding:13px;margin:10px 0;border-radius:4px;overflow-wrap:anywhere}
+.pilot #roles article p,.pilot #revision-list article p{margin:3px 0}
+.pilot .hero-actions{margin-top:18px}
+.pilot button:disabled{opacity:.55;cursor:wait}
+.pilot #revision-list{margin-bottom:12px}
