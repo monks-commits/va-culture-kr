@@ -50,7 +50,7 @@
   }
   function rpc(name,params={}){
     if(!token||Date.now()>=expires)throw Error('EXPIRED');
-    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_venue','admin_set_member'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_venue','admin_set_member'].includes(name))throw Error('NOT_ALLOWED');
     return request('/rest/v1/rpc/'+name,params,token,true);
   }
   function safeError(err, phase){
@@ -288,7 +288,7 @@
     directory=null;directoryOffset=0;orgEdit=null;venueEdit=null;memberOrg=null;
     flip('admin-directory-panel',false);
     for(const id of ['organization-form','venue-form','member-form']){flip(id,false);$(id).reset();}
-    $('directory-list').replaceChildren();$('organization-types').replaceChildren();$('directory-search').value='';
+    $('directory-list').replaceChildren();$('organization-types').replaceChildren();$('organization-styles').replaceChildren();$('directory-search').value='';
     for(const id of ['directory-message','organization-message','venue-message','member-message'])msg(id,'');
     $('directory-refresh').disabled=false;$('organization-new').disabled=true;$('directory-prev').disabled=true;$('directory-next').disabled=true;
   }
@@ -305,6 +305,11 @@
       if(group!==t.group_code){group=t.group_code;$('organization-types').append(make('h4',groupLabels[group]||group));}
       const label=make('label'),check=make('input');check.type='checkbox';check.value=t.code;check.checked=org?.types?.includes(t.code)||false;
       label.append(check,make('span',t.name));$('organization-types').append(label);
+    }
+    $('organization-styles').replaceChildren();
+    for(const style of (directory.music_styles||[])){
+      const label=make('label'),check=make('input');check.type='checkbox';check.value=style.code;check.checked=org?.music_styles?.includes(style.code)||false;
+      label.append(check,make('span',style.name));$('organization-styles').append(label);
     }
     msg('organization-message','');flip('organization-form',true);$('organization-form').scrollIntoView({block:'start',behavior:'smooth'});
   }
@@ -328,8 +333,10 @@
     const search=$('directory-search').value.trim().toLocaleLowerCase('uk');
     for(const o of directory.organizations){
       const names=o.types.map(t=>directory.types.find(x=>x.code===t)?.name||t);
-      if(search&&!(o.name+' '+names.join(' ')).toLocaleLowerCase('uk').includes(search))continue;
+      const musicNames=(o.music_styles||[]).map(t=>directory.music_styles?.find(x=>x.code===t)?.name||t);
+      if(search&&!(o.name+' '+names.join(' ')+' '+musicNames.join(' ')).toLocaleLowerCase('uk').includes(search))continue;
       const node=make('article');node.append(make('strong',o.name),make('p',(orgStatuses[o.status]||o.status)+' · '+(names.join(' · ')||'Напрями ще не задані'),'meta'));
+      if(musicNames.length)node.append(make('p','Музичні стилі: '+musicNames.join(' · '),'meta'));
       const bar=make('div',undefined,'hero-actions');
       bar.append(button('Редагувати',()=>openOrganization(o)),button('+ Майданчик',()=>openVenue(o)),button('+ Представник',()=>openMember(o)));node.append(bar);
       node.append(make('p','Майданчики: '+o.venues.length,'meta'));
@@ -372,8 +379,9 @@
   $('organization-form').addEventListener('submit',async ev=>{
     ev.preventDefault();if(busy||!isAdmin())return;
     const types=[...$('organization-types').querySelectorAll('input:checked')].map(x=>x.value);
+    const styles=[...$('organization-styles').querySelectorAll('input:checked')].map(x=>x.value);
     if(types.length<1||types.length>10){msg('organization-message','Оберіть від 1 до 10 напрямів.');return;}
-    if(await mutation('admin_save_organization',{p_city:'kr',p_org:orgEdit,p_name:$('organization-name').value.trim(),p_types:types,p_status:$('organization-status').value},'organization-message','Організацію збережено.')){closeDirectoryForms();directoryOffset=0;await loadDirectory('Організацію збережено.');await loadWorkspace();}
+    if(await mutation('admin_save_organization_v2',{p_city:'kr',p_org:orgEdit,p_name:$('organization-name').value.trim(),p_types:types,p_status:$('organization-status').value,p_music_styles:styles},'organization-message','Організацію збережено.')){closeDirectoryForms();directoryOffset=0;await loadDirectory('Організацію збережено.');await loadWorkspace();}
   });
   $('venue-form').addEventListener('submit',async ev=>{
     ev.preventDefault();if(busy||!isAdmin()||!venueEdit)return;

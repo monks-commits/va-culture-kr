@@ -22,12 +22,12 @@ window.VA_DIRECTIONS = Object.freeze([
   },
   {
     "code": "galleries",
-    "name": "Галереї та виставкові простори",
+    "name": "Галереї та виставкові організації",
     "group": "culture"
   },
   {
     "code": "concert-venues",
-    "name": "Концертні майданчики",
+    "name": "Оператори концертних майданчиків",
     "group": "culture"
   },
   {
@@ -62,7 +62,7 @@ window.VA_DIRECTIONS = Object.freeze([
   },
   {
     "code": "musicians",
-    "name": "Музиканти та виконавці",
+    "name": "Музиканти, виконавці та DJ",
     "group": "creative"
   },
   {
@@ -77,7 +77,7 @@ window.VA_DIRECTIONS = Object.freeze([
   },
   {
     "code": "event-organizers",
-    "name": "Організатори заходів та агенції",
+    "name": "Концертні та івент-агенції",
     "group": "professional"
   },
   {
@@ -119,5 +119,28 @@ window.VA_DIRECTIONS = Object.freeze([
     "code": "community",
     "name": "Культурні спільноти",
     "group": "media"
+  }
+]);
+
+window.VA_MUSIC_STYLES = Object.freeze([
+  {
+    "code": "classical",
+    "name": "Класична музика"
+  },
+  {
+    "code": "jazz",
+    "name": "Джаз"
+  },
+  {
+    "code": "rock",
+    "name": "Рок"
+  },
+  {
+    "code": "pop",
+    "name": "Попмузика"
+  },
+  {
+    "code": "electronic",
+    "name": "Електронна музика та DJ"
   }
 ]);

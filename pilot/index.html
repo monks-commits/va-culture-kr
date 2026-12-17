@@ -46,13 +46,13 @@
 <div class="hero-actions"><button id="refresh-context" class="action secondary" type="button">Перевірити права ще раз</button></div>
 <section id="admin-directory-panel" class="section" hidden>
 <div class="section-head"><h2>Учасники простору</h2><button id="directory-refresh" class="action secondary" type="button">Оновити</button></div>
-<p class="meta">Тільки для адміністратора міста. Організація може належати до кількох напрямів і не обов’язково мати власний майданчик.</p>
+<p class="meta">Тільки для адміністратора міста. Учасник може належати до кількох напрямів. Майданчик — окреме місце проведення подій. Організатором події може бути будь-який уповноважений учасник.</p>
 <p id="directory-message" role="status"></p>
 <div class="hero-actions"><button id="organization-new" type="button" class="action">Додати організацію</button></div>
 <form id="organization-form" class="draft-form" hidden>
 <h3 id="organization-heading">Організація</h3>
 <div class="field"><label for="organization-name">Назва організації</label><input id="organization-name" required maxlength="200"></div>
-<fieldset><legend>Напрями (від 1 до 10)</legend><div id="organization-types" class="directory-types"></div></fieldset>
+<fieldset><legend>Типи діяльності учасника (від 1 до 10)</legend><div id="organization-types" class="directory-types"></div></fieldset><fieldset><legend>Музичні стилі (за потреби)</legend><div id="organization-styles" class="directory-types"></div></fieldset>
 <div class="field"><label for="organization-status">Статус</label><select id="organization-status"><option value="pending">Очікує підтвердження</option><option value="active">Активна</option><option value="suspended">Призупинена</option></select></div>
 <p id="organization-message" role="status"></p><div class="hero-actions"><button class="action" type="submit">Зберегти організацію</button><button id="organization-cancel" class="action secondary" type="button">Закрити</button></div>
 </form>
