@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://lyvdrqilglqwkmajmbai.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="theme-color" content="#f9f7f1">
 <title>Вхід до пілотного кабінету — VA</title>
 <link rel="stylesheet" href="../shared/styles.css">
 <link rel="stylesheet" href="pilot.css">
+<script defer src="config.js"></script>
 <script defer src="pilot.js"></script>
 </head>
 <body>
@@ -20,27 +21,20 @@
 </div></header>
 <main class="wrap pilot">
 <section class="page-head"><h1>Вхід до кабінету</h1><p>Подання, перевірка та пілотна публікація подій культурного простору.</p></section>
-<div class="workspace-panel" id="config-panel">
-<h2>1. Підключення пілота</h2>
-<p>Використовуйте лише налаштування проєкту <strong>philharmonic-platform</strong>. Не вводьте ключ білетної системи або секретні ключі.</p>
-<form id="config-form" autocomplete="off">
-<div class="field"><label for="project-url">Project URL (HTTPS)</label><input id="project-url" type="url" placeholder="https://xxxxxxxxxxxxxxxxxxxx.supabase.co" required spellcheck="false" autocomplete="off"></div>
-<div class="field"><label for="public-key">Publishable key або публічний anon key</label><input id="public-key" type="text" required spellcheck="false" autocomplete="off" placeholder="sb_publishable_…"></div>
-<label class="check"><input id="confirm-project" type="checkbox" required> Підтверджую, що це проєкт philharmonic-platform.</label>
-<p id="config-message" class="workspace-message" role="status"></p>
-<button id="configure" class="action" type="submit">Підтвердити підключення</button>
-</form>
+<div class="workspace-panel" id="config-panel" role="status">
+<h2>Підключення до сервісу</h2>
+<p id="config-message">Перевіряємо налаштування…</p>
 </div>
 
 <section class="workspace-panel" id="login-panel" hidden>
-<h2>2. Особистий вхід</h2>
+<h2>Особистий вхід</h2>
 <p class="meta">Адреса, на яку буде надіслано облікові дані:</p>
 <p id="login-origin" class="origin"></p>
 <form id="login-form" autocomplete="off">
-<div class="field"><label for="email">Email існуючого облікового запису</label><input id="email" type="email" required autocomplete="username"></div>
+<div class="field"><label for="email">Email</label><input id="email" type="email" required autocomplete="username"></div>
 <div class="field"><label for="password">Пароль</label><input id="password" type="password" required autocomplete="current-password"></div>
 <p id="login-message" class="workspace-message" role="status"></p>
-<div class="hero-actions"><button id="sign-in" class="action" type="submit">Увійти</button><button id="change-project" type="button" class="action secondary">Змінити підключення</button></div>
+<div class="hero-actions"><button id="sign-in" class="action" type="submit">Увійти</button></div>
 </form>
 </section>
 <section class="workspace-panel" id="session-panel" hidden>
@@ -80,7 +74,7 @@
 <div id="catalog-panel" class="section" hidden><h3>Внутрішній перегляд опублікованих подій</h3><p class="meta">Прогноз на 30 днів. Публічний анонімний доступ залишається закритим.</p><button id="catalog" type="button" class="action secondary">Перевірити афішу пілота</button><p id="catalog-message" role="status"></p><div id="catalog-list"></div></div>
 </section>
 </section>
-<div class="notice"><strong>Безпека пілота.</strong> Пароль передається через HTTPS лише на підтверджений домен Supabase; токен перебуває у пам’яті сторінки. Перезавантаження завершує локальний сеанс. Права визначає сервер, а не перемикачі інтерфейсу. Самостійна реєстрація відсутня.</div>
+<div class="notice"><strong>Безпека пілота.</strong> Пароль передається через HTTPS лише до сервера VA; токен перебуває у пам’яті сторінки. Після перезавантаження потрібно увійти повторно. Права визначає сервер, а не перемикачі інтерфейсу. Самостійна реєстрація відсутня.</div>
 <noscript><p class="notice">Для входу потрібен JavaScript.</p></noscript>
 </main>
 <footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Пілот авторизації</p><a href="../index.html">На головну</a></div></footer>

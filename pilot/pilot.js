@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
+  const EXPECTED_ORIGIN='https://lyvdrqilglqwkmajmbai.supabase.co';
   let config=null, token=null, expires=0, generation=0, expiryTimer=null, email=null;
   let rights=null, options=null, selectedDraft=null, selectedReview=null, busy=false;
   const roleNames={owner:'Власник організації',editor:'Редактор',viewer:'Перегляд',moderator:'Модератор міста',admin:'Адміністратор міста'};
@@ -10,7 +11,9 @@
   function originFrom(raw) {
     const value=raw.trim();
     if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co\/?$/.test(value))throw Error('Вкажіть точний Project URL у форматі https://…supabase.co.');
-    return new URL(value).origin;
+    const origin=new URL(value).origin;
+    if(origin!==EXPECTED_ORIGIN)throw Error('Неправильний проєкт VA.');
+    return origin;
   }
   function publicKey(raw, origin) {
     const key=raw.trim();
@@ -80,23 +83,10 @@
     }catch(err){if(g!==generation)return;msg('context-message','Вхід успішний, але перевірка прав API не пройшла. '+safeError(err,'rpc'));}
     finally{if(g===generation)$('refresh-context').disabled=false;}
   }
-  $('config-form').addEventListener('submit',ev=>{
-    ev.preventDefault();msg('config-message','');
-    try{
-      if(!$('confirm-project').checked)throw Error('Підтвердіть проєкт.');
-      const origin=originFrom($('project-url').value),key=publicKey($('public-key').value,origin);
-      config=Object.freeze({origin,key});$('public-key').value='';
-      msg('login-origin',origin);flip('config-panel',false);flip('login-panel',true);
-      $('email').focus();
-    }catch(err){msg('config-message',err.message);}
-  });
-  $('change-project').addEventListener('click',()=>{
-    config=null;clearSession();$('config-form').reset();$('login-form').reset();flip('config-panel',true);flip('login-panel',false);
-  });
   $('login-form').addEventListener('submit',async ev=>{
     ev.preventDefault();if(!config||$('sign-in').disabled)return;
     const g=++generation,connection=config, account=$('email').value.trim(), pwd=$('password').value;
-    $('password').value='';$('sign-in').disabled=true;$('change-project').disabled=true;msg('login-message','Виконується вхід…');
+    $('password').value='';$('sign-in').disabled=true;msg('login-message','Виконується вхід…');
     try{
       const data=await request('/auth/v1/token?grant_type=password',{email:account,password:pwd},null,false,connection);
       if(g!==generation)return;
@@ -106,7 +96,7 @@
       flip('login-panel',false);flip('session-panel',true);
       msg('login-message','');await context();
     }catch(err){if(g===generation)msg('login-message',safeError(err,'login'));}
-    finally{$('sign-in').disabled=false;$('change-project').disabled=false;}
+    finally{$('sign-in').disabled=false;}
   });
   $('refresh-context').addEventListener('click',context);
   const kinds={open_entry:'Вільний вхід',va_ticket:'Квитки VA',va_registration:'Безоплатна реєстрація VA',external:'Інший сервіс'};
@@ -284,9 +274,19 @@
     if($('sign-out').disabled)return;
     const access=token,connection=config;
     $('sign-out').disabled=true;
-    clearSession('Локальний сеанс завершено.');$('sign-in').disabled=true;$('change-project').disabled=true;
+    clearSession('Локальний сеанс завершено.');$('email').value='';$('sign-in').disabled=true;
     try{if(access&&connection)await request('/auth/v1/logout?scope=local',{},access,false,connection);}
     catch{msg('login-message','Локальний токен видалено. Серверне завершення сеансу не підтверджено.');}
-    finally{$('sign-in').disabled=false;$('change-project').disabled=false;}
+    finally{$('sign-in').disabled=false;}
   });
+  try{
+    const c=window.VA_CULTURE_CONFIG;
+    if(!c||typeof c.projectUrl!=='string'||typeof c.publishableKey!=='string')throw Error('NO_CONFIG');
+    const origin=originFrom(c.projectUrl),key=publicKey(c.publishableKey,origin);
+    config=Object.freeze({origin,key});
+    msg('login-origin',origin);flip('config-panel',false);flip('login-panel',true);
+  }catch{
+    config=null;flip('login-panel',false);
+    msg('config-message','Технічне підключення ще не налаштовано. Зверніться до адміністратора VA. Не вводьте пароль до інших форм.');
+  }
 })();
