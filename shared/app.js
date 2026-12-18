@@ -62,11 +62,11 @@
     if(selectedVenue)el('venue-note').textContent='Майданчик: '+(venue(selectedVenue)?.name||'Недоступний');
     else if(selectedVenueType)el('venue-note').textContent='Тип майданчика: '+(venueType(selectedVenueType)?.label||'Невідомий');
     else if(selectedOrg)el('venue-note').textContent='Події учасника';
-    const render=()=>{const q=el('search').value.trim().toLocaleLowerCase('uk');const p=el('period').value;
+    const render=()=>{const q=el('va-city-event-search').value.trim().toLocaleLowerCase('uk');const p=el('period').value;
       const items=V.events.filter(x=>(!selectedOrg||x.organizer===selectedOrg)&&(!selectedVenue||x.venue===selectedVenue)&&(!selectedVenueType||venue(x.venue).typeId===selectedVenueType)&&(!q||(x.title+' '+venue(x.venue).name+' '+x.type).toLocaleLowerCase('uk').includes(q))&&(!el('district').value||x.district===el('district').value)&&(!el('category').value||x.type===el('category').value)&&(!el('free').checked||x.free)&&(!p||(p==='weekend'?[V.dates.sat,V.dates.sun].includes(x.date):x.date===V.dates[p]))).sort(sort);
       el('count').textContent=loadError?'Дані недоступні':'Знайдено сеансів: '+items.length;showCards(el('results'),items);
     };
-    ['search','district','category','period','free'].forEach(id=>el(id).addEventListener('input',render));
+    ['va-city-event-search','district','category','period','free'].forEach(id=>el(id).addEventListener('input',render));
     el('reset').addEventListener('click',()=>{el('filters').reset();selectedVenue=null;selectedVenueType=null;selectedOrg=null;el('venue-note').textContent='';render()});
     el('filters').addEventListener('submit',ev=>ev.preventDefault());render();
   }

@@ -56,7 +56,7 @@
     try{
       const records=await api.orgs(filters);
       if(!records.length){status.textContent='У цьому розділі поки немає опублікованих учасників.';return;}
-      const search=node('input');search.type='search';search.placeholder='Пошук за назвою';search.setAttribute('aria-label','Пошук учасників');
+      const search=node('input');search.type='search';search.id='va-culture-participant-search';search.name='va_culture_participant_search';search.setAttribute('autocomplete','off');search.placeholder='Пошук за назвою';search.setAttribute('aria-label','Пошук учасників');
       const render=()=>{
         const query=search.value.trim().toLocaleLowerCase('uk'),items=records.filter(o=>(o.name+' '+typeNames(o).join(' ')+' '+styleNames(o).join(' ')).toLocaleLowerCase('uk').includes(query));
         list.replaceChildren(...items.map(orgCard));status.textContent='Учасників: '+items.length;
