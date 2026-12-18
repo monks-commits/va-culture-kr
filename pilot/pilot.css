@@ -62,3 +62,18 @@ body[data-cabinet=participant] .pilot .page-head{border-left:5px solid #536d5a;p
 .pilot #intake-list article,.pilot #intake-invites article{border:1px solid var(--line);padding:18px;border-radius:5px;margin:12px 0;overflow-wrap:anywhere}
 .pilot #intake-link-result{margin-top:14px}
 @media(max-width:600px){.pilot .cabinet-nav a{flex:1 1 46%;justify-content:center;text-align:center}.pilot .account-bar{gap:12px}.pilot .account-bar .hero-actions{width:100%}}
+
+/* Guided intake: one stage row and the same application after each decision. */
+.pilot .intake-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0 20px}
+.pilot .intake-step{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:56px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:5px;font-weight:650;color:var(--ink);text-align:left;font-size:14px}
+.pilot .intake-step span{display:grid;place-items:center;width:27px;height:27px;flex:none;border-radius:50%;background:#eae2d5;color:var(--ink);font-size:13px}
+.pilot .intake-step[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.pilot .intake-step[aria-pressed=true] span{background:#fff;color:var(--accent)}
+.pilot .intake-email{font-weight:650;overflow-wrap:anywhere}
+.pilot #intake-list .intake-current{border:2px solid var(--accent);border-left-width:5px;background:#fffcf7}
+.pilot .intake-success,.pilot .intake-warning{padding:12px;border-radius:4px;font-size:14px}
+.pilot .intake-success{background:#e1efe4;color:#264d31}
+.pilot .intake-warning{background:#f8ead9;color:#744915}
+.pilot .intake-local-status:empty{display:none}
+.pilot .intake-local-status{color:var(--accent);font-size:14px;margin:12px 0 0;overflow-wrap:anywhere}
+@media(max-width:700px){.pilot .intake-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}

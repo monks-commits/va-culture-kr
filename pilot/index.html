@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#f9f7f1">
 <title>Кабінети — VA Культурний простір</title>
 <link rel="stylesheet" href="../shared/styles.css?v=011">
-<link rel="stylesheet" href="pilot.css?v=016">
+<link rel="stylesheet" href="pilot.css?v=017">
 <script defer src="config.js"></script>
-<script defer src="pilot.js?v=016"></script>
+<script defer src="pilot.js?v=017"></script>
 </head>
 <body>
 <div class="demo-bar" id="cabinet-bar">VA · Особистий вхід</div>
@@ -52,16 +52,21 @@
 </nav>
 <section id="intake-panel" class="section" hidden>
 <div class="section-head"><h2>Заявки на участь</h2><button id="intake-refresh" class="action secondary" type="button">Оновити</button></div>
-<p class="meta">Створіть посилання для розсилки від «Ваш Адмін». Заявка не надає доступу і не публікує профіль автоматично.</p>
-<details class="intake-expander primary-expander"><summary>Створити запрошення</summary>
+<nav class="intake-steps" aria-label="Підключення учасника">
+<button type="button" id="intake-step-invite" class="intake-step"><span>1</span> Запрошення</button>
+<button type="button" id="intake-step-pending" class="intake-step"><span>2</span> Розгляд заявки</button>
+<button type="button" id="intake-step-approved" class="intake-step"><span>3</span> Надання доступу</button>
+<button type="button" id="intake-step-connected" class="intake-step"><span>4</span> Підключено</button>
+</nav>
+<details id="intake-create-details" class="intake-expander primary-expander"><summary>Створити запрошення</summary>
 <form id="intake-link-form" class="draft-form" autocomplete="off">
 <div class="field"><label for="intake-label">Назва розсилки (тільки для адміністратора)</label><input id="intake-label" maxlength="100" required placeholder="Бібліотеки Кривого Рогу"></div>
 <div class="form-grid"><div class="field"><label for="intake-limit">Ліміт заявок</label><input id="intake-limit" type="number" min="1" max="200" value="30" required></div><div class="field"><label for="intake-days">Дійсне, днів</label><input id="intake-days" type="number" min="1" max="30" value="7" required></div></div>
 <button class="action" type="submit" id="intake-create">Створити посилання</button>
-<div id="intake-link-result" class="field" hidden><label for="intake-link">Посилання для надсилання (збережіть зараз)</label><input id="intake-link" readonly autocomplete="off"><button id="intake-copy" class="action secondary" type="button">Копіювати</button><p class="meta">Код посилання не зберігається у відкритому вигляді. За потреби створіть нове посилання.</p></div>
+<div id="intake-link-result" class="field" hidden><label for="intake-link">Посилання для надсилання (збережіть зараз)</label><input id="intake-link" readonly autocomplete="off"><div class="hero-actions"><button id="intake-copy" class="action secondary" type="button">Копіювати</button><button id="intake-to-applications" class="action" type="button">До заявок →</button></div><p class="meta">Код посилання не зберігається у відкритому вигляді. За потреби створіть нове посилання.</p></div>
 </form></details>
 <details class="intake-expander"><summary>Раніше створені запрошення</summary><div id="intake-invites"></div></details>
-<div class="field"><label for="intake-status">Статус заявок</label><select id="intake-status"><option value="pending">Очікують розгляду</option><option value="approved">Схвалені, очікують доступу</option><option value="connected">Підключені</option><option value="rejected">Відхилені</option><option value="all">Усі</option></select></div>
+<div id="intake-queue" class="field"><label for="intake-status">Фільтр заявок</label><select id="intake-status"><option value="pending">Очікують розгляду</option><option value="approved">Схвалені, очікують доступу</option><option value="connected">Підключені</option><option value="rejected">Відхилені</option><option value="all">Усі</option></select></div>
 <p id="intake-message" role="status"></p><div id="intake-list"></div>
 <div class="hero-actions"><button id="intake-prev" class="action secondary" type="button">Попередні</button><button id="intake-next" class="action secondary" type="button">Наступні</button></div>
 </section>
@@ -130,5 +135,5 @@
 <div class="notice"><strong>Безпека пілота.</strong> Пароль передається через HTTPS лише до сервера VA; токен перебуває у пам’яті сторінки. Після перезавантаження потрібно увійти повторно. Права визначає сервер, а не перемикачі інтерфейсу. Заявки приймаються за запрошенням. Самостійне призначення прав відсутнє.</div>
 <noscript><p class="notice">Для входу потрібен JavaScript.</p></noscript>
 </main>
-<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Кабінети · 0.16</p><a href="../index.html">На головну</a></div></footer>
+<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Кабінети · 0.17</p><a href="../index.html">На головну</a></div></footer>
 </body></html>
