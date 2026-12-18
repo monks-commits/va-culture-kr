@@ -50,7 +50,7 @@
   }
   function rpc(name,params={}){
     if(!token||Date.now()>=expires)throw Error('EXPIRED');
-    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_venue','admin_set_member'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_venue','admin_set_member','admin_set_public_visibility'].includes(name))throw Error('NOT_ALLOWED');
     return request('/rest/v1/rpc/'+name,params,token,true);
   }
   function safeError(err, phase){
@@ -195,6 +195,23 @@
       if(g===generation){busy=false;for(const id of ['save-draft','sign-out','refresh-context','load-revisions','review-return','review-approve','review-publish','review-withdraw','catalog'])$(id).disabled=false;}
     }
   }
+  async function visibilityAction(kind,record,show){
+    if(busy||!isAdmin())return;
+    const id=kind==='event'?record.event_id:record.id;
+    const noun=kind==='organization'?'профіль учасника':kind==='venue'?'картку майданчика':'подію';
+    const question=show?'Дозволити публічний показ «'+(record.name||record.title)+'»? Перевірте, що дані призначені для відкритого доступу.':'Приховати '+noun+' з публічного сайту?'+(kind==='organization'||kind==='venue'?' Пов’язані події також не відображатимуться.':'');
+    if(!confirm(question))return;
+    const target=kind==='event'?'read-message':'directory-message';
+    const success=show?'Дозвіл на публічний показ надано.':'Публічний показ вимкнено.';
+    if(await mutation('admin_set_public_visibility',{p_city:'kr',p_kind:kind,p_id:id,p_public:show},target,success)){
+      closeReview();
+      if(kind!=='event')await loadDirectory(success);
+      await loadWorkspace(kind==='event'?success:'');
+    }
+  }
+  function visibilityButton(kind,record){
+    return button(record.is_public?'Приховати з сайту':'Дозволити показ на сайті',()=>visibilityAction(kind,record,!record.is_public),'action secondary');
+  }
   function openReview(r){
     if(busy||!isModerator())return;
     closeDraft();selectedReview=r;msg('review-title',r.title+' · Версія '+r.revision_no);$('review-note').value='';msg('review-message','');
@@ -210,7 +227,7 @@
     $('revision-list').replaceChildren();
     for(const r of data){
       const node=make('article'),venue=options?.venues.find(v=>v.id===r.venue_id);
-      node.append(make('strong',r.title),make('p',(statusNames[r.status]||r.status)+(r.published?' · Опубліковано в пілоті':'')+' · Версія '+r.revision_no,'meta'),
+      node.append(make('strong',r.title),make('p',(statusNames[r.status]||r.status)+(r.published?' · Опубліковано в пілоті':'')+(r.is_public?' · Дозволено показ на сайті':'')+' · Версія '+r.revision_no,'meta'),
         make('p',(venue?.name||'Майданчик')+' · '+r.genre,'meta'),make('p',r.description,'revision-details'));
       if(r.last_return_note)node.append(make('p','Коментар: '+r.last_return_note,'review-banner'));
       for(const s of r.sessions||[])node.append(make('p',dateLabel(s.starts_at)+' · '+s.duration_minutes+' хв · '+(kinds[s.participation_kind]||s.participation_kind)+(s.action_url?' · '+(s.action_verified?'Посилання підтверджено':'Посилання не перевірено'):'') ,'meta'));
@@ -220,6 +237,10 @@
       }
       if(canEdit(r)&&['approved','withdrawn'].includes(r.status))actions.append(button('Нова версія',()=>openDraft(r,true)));
       if(isModerator()&&(r.status==='submitted'||r.status==='approved'||r.published))actions.append(button('Рішення модератора',()=>openReview(r),'action'));
+      if(isAdmin()&&r.published&&r.status==='approved'&&typeof r.is_public==='boolean'){
+        actions.append(visibilityButton('event',r));
+        if(!r.is_public)node.append(make('p','Для публічного показу спочатку відкрийте профіль організатора і майданчик.','meta'));
+      }
       if(actions.children.length)node.append(actions);$('revision-list').append(node);
     }
   }
@@ -337,11 +358,16 @@
       if(search&&!(o.name+' '+names.join(' ')+' '+musicNames.join(' ')).toLocaleLowerCase('uk').includes(search))continue;
       const node=make('article');node.append(make('strong',o.name),make('p',(orgStatuses[o.status]||o.status)+' · '+(names.join(' · ')||'Напрями ще не задані'),'meta'));
       if(musicNames.length)node.append(make('p','Музичні стилі: '+musicNames.join(' · '),'meta'));
+      if(typeof o.is_public==='boolean')node.append(make('p',o.is_public?'Публічний показ дозволено':'Приховано з публічного каталогу','meta'));
       const bar=make('div',undefined,'hero-actions');
-      bar.append(button('Редагувати',()=>openOrganization(o)),button('+ Майданчик',()=>openVenue(o)),button('+ Представник',()=>openMember(o)));node.append(bar);
+      bar.append(button('Редагувати',()=>openOrganization(o)),button('+ Майданчик',()=>openVenue(o)),button('+ Представник',()=>openMember(o)));
+      if(typeof o.is_public==='boolean'&&(o.is_public||(o.status==='active'&&o.types.length)))bar.append(visibilityButton('organization',o));
+      node.append(bar);
       node.append(make('p','Майданчики: '+o.venues.length,'meta'));
       for(const v of o.venues){
-        const row=make('div',undefined,'directory-row');row.append(make('span',v.name+' · '+(directory.districts.find(x=>x.code===v.district_code)?.name||v.district_code)+' · '+(orgStatuses[v.status]||v.status)),button('Редагувати',()=>openVenue(o,v),'link-button'));node.append(row);
+        const row=make('div',undefined,'directory-row');row.append(make('span',v.name+' · '+(directory.districts.find(x=>x.code===v.district_code)?.name||v.district_code)+' · '+(orgStatuses[v.status]||v.status)+(typeof v.is_public==='boolean'?(v.is_public?' · Дозвіл показу':' · Приховано'):'')),button('Редагувати',()=>openVenue(o,v),'link-button'));
+        if(typeof v.is_public==='boolean'&&(v.is_public||(v.status==='active'&&o.is_public)))row.append(visibilityButton('venue',v));
+        node.append(row);
       }
       node.append(make('p','Представники: '+o.members.length,'meta'));
       for(const m of o.members){
@@ -367,7 +393,7 @@
       directory=data;renderDirectory();$('organization-new').disabled=false;
       $('directory-prev').disabled=directoryOffset===0;$('directory-next').disabled=directoryOffset+data.organizations.length>=Number(data.total);
       msg('directory-message',(typeof success==='string'&&success?success+' ':'')+'Організацій: '+data.total+'.');
-    }catch(err){if(g===generation){directory=null;$('directory-list').replaceChildren();closeDirectoryForms();msg('directory-message','Довідник недоступний. Перевірте міграцію 005. '+safeError(err,'rpc'));}}
+    }catch(err){if(g===generation){directory=null;$('directory-list').replaceChildren();closeDirectoryForms();msg('directory-message','Довідник недоступний. Перевірте міграції 005–007. '+safeError(err,'rpc'));}}
     finally{if(g===generation)$('directory-refresh').disabled=false;}
   }
   $('directory-refresh').addEventListener('click',loadDirectory);

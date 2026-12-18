@@ -8,13 +8,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://lyvdrqilglqwkmajmbai.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="theme-color" content="#f9f7f1">
 <title>Вхід до пілотного кабінету — VA</title>
-<link rel="stylesheet" href="../shared/styles.css">
-<link rel="stylesheet" href="pilot.css">
+<link rel="stylesheet" href="../shared/styles.css?v=011">
+<link rel="stylesheet" href="pilot.css?v=011">
 <script defer src="config.js"></script>
-<script defer src="pilot.js"></script>
+<script defer src="pilot.js?v=011"></script>
 </head>
 <body>
-<div class="demo-bar">Пілотний кабінет · реальна авторизація й робочий процес · публічна афіша не підключена</div>
+<div class="demo-bar">Робочий кабінет · окремий дозвіл адміністратора на публічний показ</div>
 <header class="site-header"><div class="wrap header-inner">
 <a class="brand" href="../index.html"><span class="mark">VA</span><span>Культурний простір<br>Кривого Рогу</span></a>
 <a class="action secondary" href="../partner/index.html">Демонстрація кабінету</a>
@@ -78,7 +78,7 @@
 </section>
 <section id="read-panel" class="section" hidden>
 <div class="section-head"><h2>Робочий кабінет</h2><button id="load-revisions" class="action secondary" type="button">Оновити</button></div>
-<p class="meta">Відображаються лише дані, доступні за вашою роллю. Пілот: не вводьте справжні події чи персональні дані учасників.</p>
+<p class="meta">Відображаються лише дані, доступні за вашою роллю. Публічний показ вмикається окремо. Тестові записи залишайте прихованими.</p>
 <p id="read-message" role="status"></p>
 <div id="editor-panel" hidden>
 <button id="new-event" class="action" type="button">Нова подія</button>
@@ -103,7 +103,7 @@
 <div class="field"><label for="review-note">Коментар (для повернення або зняття з публікації — обов’язковий)</label><textarea id="review-note" maxlength="1000" rows="3"></textarea></div>
 <div class="hero-actions"><button id="review-approve" type="button" class="action">Схвалити</button><button id="review-return" type="button" class="action secondary">Повернути</button><button id="review-publish" type="button" class="action">Опублікувати в пілоті</button><button id="review-withdraw" type="button" class="action secondary">Зняти з публікації</button><button id="review-cancel" type="button" class="link-button">Закрити</button></div>
 <p id="review-message" role="status"></p></div>
-<div id="catalog-panel" class="section" hidden><h3>Внутрішній перегляд опублікованих подій</h3><p class="meta">Прогноз на 30 днів. Публічний анонімний доступ залишається закритим.</p><button id="catalog" type="button" class="action secondary">Перевірити афішу пілота</button><p id="catalog-message" role="status"></p><div id="catalog-list"></div></div>
+<div id="catalog-panel" class="section" hidden><h3>Внутрішній перегляд опублікованих подій</h3><p class="meta">Прогноз на 30 днів для внутрішнього перегляду. Публічна афіша містить тільки події з окремим дозволом адміністратора.</p><button id="catalog" type="button" class="action secondary">Перевірити афішу пілота</button><p id="catalog-message" role="status"></p><div id="catalog-list"></div></div>
 </section>
 </section>
 <div class="notice"><strong>Безпека пілота.</strong> Пароль передається через HTTPS лише до сервера VA; токен перебуває у пам’яті сторінки. Після перезавантаження потрібно увійти повторно. Права визначає сервер, а не перемикачі інтерфейсу. Самостійна реєстрація відсутня.</div>
