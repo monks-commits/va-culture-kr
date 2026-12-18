@@ -17,13 +17,16 @@
   const actionLabel=x=>({va_ticket:'Купити квитки',va_registration:'Зареєструватися',open_entry:'Вільний вхід',external:'Умови участі'}[x.participation?.kind]||'Умови участі');
   const actionMarkup=(x,cls='action small-action')=>{
     const a=x.participation||{};
-    // Only use a precise, previously verified HTTPS destination. No generic ticket list as a substitute.
+    // Approved native links or precise links generated from the mapped public VA storefront.
     if(a.verified&&a.url&&window.VA_PUBLIC?.safeURL(a.url))return '<a class="'+cls+'" href="'+e(a.url)+'">'+e(actionLabel(x))+'</a>';
     if(a.kind==='open_entry')return '<span class="pill free">Вільний вхід</span>';
     return '<span class="meta">Умови участі уточнюються</span>';
   };
 
-  const media=x=>'<div class="event-media '+e(x.color||'')+'">'+(x.img?'<img loading="lazy" src="'+root+'assets/'+e(x.img)+'" alt="Архівна афіша: '+e(x.title)+'">':'<span class="media-title">'+e(x.title)+'</span>')+'</div>';
+  const media=x=>{
+    const poster=window.VA_PUBLIC?.safeURL(x.posterUrl);
+    return '<div class="event-media '+e(x.color||'')+'">'+(poster?'<img loading="lazy" referrerpolicy="no-referrer" src="'+e(poster)+'" alt="Афіша: '+e(x.title)+'">':x.img?'<img loading="lazy" src="'+root+'assets/'+e(x.img)+'" alt="Архівна афіша: '+e(x.title)+'">':'<span class="media-title">'+e(x.title)+'</span>')+'</div>';
+  };
   const card=x=>'<article class="event-card"><a href="'+eventURL(x)+'" aria-label="'+e(x.title)+'">'+media(x)+'</a><div class="event-body"><p class="date-line">'+e(dateLabel(x.date))+' · '+e(x.time)+'</p><h3><a href="'+eventURL(x)+'">'+e(x.title)+'</a></h3><p class="meta">'+e(venue(x.venue).name)+'</p><p class="meta">'+e(x.district)+' · '+e(x.type)+'</p><div class="event-bottom"><span class="pill '+(x.free?'free':'')+'">'+(x.free?'Безоплатно':(x.participation.kind==='external'?'Умови участі':'Квитки'))+'</span><a href="'+eventURL(x)+'">Детальніше →</a></div><div class="card-action">'+actionMarkup(x)+'</div></div></article>';
   const sort=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
   const nav=[['home','Головна',root+'index.html'],['afisha','Афіша',href('afisha')],['directions','Учасники',href('directions')],['weekend','Вихідні на районі',href('weekend')],['routes','Маршрут',href('routes')],['venues','Майданчики',href('venues')]];
@@ -33,7 +36,7 @@
   if(!isLive||['directions','participant'].includes(page))return;
   if(!window.VA_PUBLIC){const notice=document.createElement('p');notice.className='notice';notice.textContent='Оновіть сторінку: публічний каталог ще не завантажився.';document.querySelector('main').prepend(notice);return;}
   const loading=document.createElement('p');loading.className='meta';loading.setAttribute('role','status');loading.textContent='Завантаження підтверджених даних…';document.querySelector('main').prepend(loading);
-  try{V=await window.VA_PUBLIC.load();loading.remove();}
+  try{V=await window.VA_PUBLIC.load();loading.remove();if(V.mirrorUnavailable){const notice=document.createElement('p');notice.className='notice';notice.textContent='Квиткова афіша VA тимчасово недоступна. Інші події відображаються без змін.';document.querySelector('main').prepend(notice);}}
   catch(err){loadError=window.VA_PUBLIC?.errorText(err)||'Не вдалося підключити каталог.';loading.textContent=loadError;loading.className='notice';}
   const weekend=V.events.filter(x=>[V.dates.sat,V.dates.sun].includes(x.date)).sort(sort);
   const empty=message=>'<div class="empty">'+e(loadError||message)+'</div>';
@@ -46,7 +49,7 @@
   if(page==='home'){
     el('venue-types').innerHTML=categoryCards();
     el('districts').innerHTML=V.districts.map(d=>'<a class="district" href="'+href('weekend',{district:d})+'">'+e(d)+'<span>'+(loadError?'—':weekend.filter(x=>x.district===d).length)+' подій →</span></a>').join('');
-    showCards(el('featured'),weekend.slice(0,3));
+    showCards(el('featured'),V.events.slice().sort(sort).slice(0,3));
   }
   if(page==='afisha'){
     filterDistrict();el('category').innerHTML=options([...new Set(V.events.map(x=>x.type))],'Усі жанри');
@@ -76,7 +79,7 @@
   if(page==='event'){
     const x=V.events.find(x=>x.id===params.get('id'));if(!x){el('detail').innerHTML=empty('Подію не знайдено або знято з публікації.');return;}
     document.title=x.title+' — VA';
-    el('detail').innerHTML='<div class="event-detail">'+media(x)+'<div><p class="eyebrow">'+e(x.type)+'</p><h1>'+e(x.title)+'</h1><p class="revision-details">'+e(x.desc)+'</p><div class="detail-info"><div><strong>Коли</strong> '+e(dateLabel(x.date,{weekday:'long',day:'numeric',month:'long'}))+' · '+e(x.time)+' · '+e(x.duration)+' хв</div><div><strong>Організатор</strong> <a class="text-link" href="'+href('participant',{id:x.organizer})+'">'+e(x.organizerName)+'</a></div><div><strong>Майданчик</strong> <a class="text-link" href="'+venueURL(venue(x.venue))+'">'+e(venue(x.venue).name)+'</a></div><div><strong>Район</strong> '+e(x.district)+'</div><div><strong>Участь</strong> '+e(actionLabel(x))+'</div>'+(x.age?'<div><strong>Вік</strong> '+e(x.age)+'</div>':'')+'</div><div class="hero-actions">'+actionMarkup(x,'action')+'<a class="action secondary" href="'+href('routes',{district:x.district,date:x.date,event:x.id})+'">Додати в маршрут</a><a class="action secondary" href="'+V.links.club+'">До Клубу VA</a></div></div></div>';
+    el('detail').innerHTML='<div class="event-detail">'+media(x)+'<div><p class="eyebrow">'+e(x.type)+'</p><h1>'+e(x.title)+'</h1><p class="revision-details">'+e(x.desc)+'</p><div class="detail-info"><div><strong>Коли</strong> '+e(dateLabel(x.date,{weekday:'long',day:'numeric',month:'long'}))+' · '+e(x.time)+(Number.isInteger(x.duration)?' · '+e(x.duration)+' хв':'')+'</div><div><strong>Організатор</strong> <a class="text-link" href="'+href('participant',{id:x.organizer})+'">'+e(x.organizerName)+'</a></div><div><strong>Майданчик</strong> <a class="text-link" href="'+venueURL(venue(x.venue))+'">'+e(venue(x.venue).name)+'</a></div><div><strong>Район</strong> '+e(x.district)+'</div><div><strong>Участь</strong> '+e(actionLabel(x))+'</div>'+(x.age?'<div><strong>Вік</strong> '+e(x.age)+'</div>':'')+'</div><div class="hero-actions">'+actionMarkup(x,'action')+'<a class="action secondary" href="'+href('routes',{district:x.district,date:x.date,event:x.id})+'">Додати в маршрут</a><a class="action secondary" href="'+V.links.club+'">До Клубу VA</a></div></div></div>';
 
   }
   if(page==='venues'){
@@ -107,7 +110,7 @@
     if([...el('day').options].some(o=>o.value===params.get('date')))el('day').value=params.get('date');
     let selected=new Set(params.has('event')?[params.get('event')]:[]);
     const time=t=>{const [h,m]=t.split(':').map(Number);return h*60+m;};
-    const renderRoute=()=>{const items=V.events.filter(x=>selected.has(x.id)&&x.date===el('day').value&&x.district===el('district').value).sort(sort);let overlap=false;for(let i=1;i<items.length;i++)if(time(items[i-1].time)+items[i-1].duration>time(items[i].time))overlap=true;el('route-output').innerHTML=items.length?'<h3>Ваш план дня</h3><ol>'+items.map(x=>'<li class="route-plan-item"><div><strong>'+e(x.time)+'</strong> — <a href="'+eventURL(x)+'">'+e(x.title)+'</a><br><span class="meta">'+e(venue(x.venue).name)+' · '+x.duration+' хв</span></div><div class="route-plan-action">'+actionMarkup(x)+'</div></li>').join('')+'</ol>'+(overlap?'<p class="notice">Час подій перетинається. Змініть вибір.</p>':'')+'<p class="meta">Час переїзду не враховано. Перед поїздкою перевірте чинний розклад та умови події.</p><a class="action secondary" href="'+V.links.transport+'">Міський транспорт ↗</a>':'<p>Оберіть події, щоб побачити план дня.</p>';};
+    const renderRoute=()=>{const items=V.events.filter(x=>selected.has(x.id)&&x.date===el('day').value&&x.district===el('district').value).sort(sort);let overlap=false;for(let i=1;i<items.length;i++)if(Number.isInteger(items[i-1].duration)&&time(items[i-1].time)+items[i-1].duration>time(items[i].time))overlap=true;el('route-output').innerHTML=items.length?'<h3>Ваш план дня</h3><ol>'+items.map(x=>'<li class="route-plan-item"><div><strong>'+e(x.time)+'</strong> — <a href="'+eventURL(x)+'">'+e(x.title)+'</a><br><span class="meta">'+e(venue(x.venue).name)+(Number.isInteger(x.duration)?' · '+x.duration+' хв':' · тривалість уточнюється')+'</span></div><div class="route-plan-action">'+actionMarkup(x)+'</div></li>').join('')+'</ol>'+(overlap?'<p class="notice">Час подій перетинається. Змініть вибір.</p>':'')+'<p class="meta">Час переїзду не враховано. Для подій без вказаної тривалості перетин часу не перевіряється. Перед поїздкою перевірте чинний розклад та умови події.</p><a class="action secondary" href="'+V.links.transport+'">Міський транспорт ↗</a>':'<p>Оберіть події, щоб побачити план дня.</p>';};
     const renderList=()=>{const items=V.events.filter(x=>x.date===el('day').value&&x.district===el('district').value).sort(sort);el('route-list').innerHTML=items.length?items.map(x=>'<label class="route-row"><input type="checkbox" autocomplete="off" value="'+e(x.id)+'" '+(selected.has(x.id)?'checked':'')+'><span class="route-meta"><strong>'+e(x.title)+'</strong><span class="meta" style="display:block">'+e(venue(x.venue).name)+'</span></span><strong>'+e(x.time)+'</strong></label>').join(''):empty('Немає підтверджених подій для цієї дати й району.');
       const inputs=Array.from(el('route-list').querySelectorAll('input[type="checkbox"]'));
       inputs.forEach(c=>{c.checked=selected.has(c.value);});

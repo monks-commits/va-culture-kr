@@ -102,9 +102,10 @@
         const a=node('article',undefined,'participant-card'),h=node('h3');h.append(link(v.name,root+'venue/index.html?id='+encodeURIComponent(v.id)));
         a.append(h,node('p',[v.type,v.district,v.address].filter(Boolean).join(' · '),'meta'));vList.append(a);
       }
+      if(es.mirrorUnavailable)eSection.append(node('p','Квиткова афіша VA тимчасово недоступна.','notice'));
       for(const x of es){
         const a=node('article',undefined,'participant-card'),h=node('h3');h.append(link(x.title,root+'event/index.html?id='+encodeURIComponent(x.id)));
-        a.append(h,node('p',new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(x.startsAt))+' · '+x.venueName,'meta'));eList.append(a);
+        a.append(h,node('p',new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(x.startsAt))+' · '+x.venueName,'meta'));if(x.source==='va_ticket_storefront'&&api.safeURL(x.participation.url))a.append(link('Купити квитки',x.participation.url,'text-link'));eList.append(a);
       }
       vSection.append(vs.length?vList:node('p','Опублікованих майданчиків поки немає.','meta'));
       eSection.append(es.length?eList:node('p','Найближчих опублікованих подій поки немає.','meta'));

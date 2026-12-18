@@ -70,9 +70,69 @@
       organizationId:x.organization_id,organizationName:x.organization_name
     }));
   }
-  async function events({org=null,venue=null,session=null,now=new Date()}={}){
-    const rows=await all('site_events',{p_from:now.toISOString(),p_to:new Date(now.getTime()+60*86400000).toISOString(),p_org:org,p_venue:venue,p_session:session});
-    return rows.filter(x=>x&&uuid(x.session_id)&&uuid(x.event_id)&&uuid(x.venue_id)&&uuid(x.organizer_id)&&typeof x.title==='string'&&Number.isFinite(Date.parse(x.starts_at))&&Number.isInteger(x.duration_minutes)&&['open_entry','va_ticket','va_registration','external'].includes(x.participation_kind))
+  // Explicit, single-source pilot connection chosen by the city operator.
+  // Only a publicly visible organization AND its exact publicly visible venue
+  // can receive events from this already-public ticket storefront.
+  const ticketSource=Object.freeze({
+    origin:'https://fhusjlkneckbvnrdhbil.supabase.co',
+    key:'sb_publishable_nCCfptJOb8Lzy1uAwGBJzA_OJtDneTS',
+    org:'52aabdd7-144a-49fb-93f1-0192a4abcb8f',
+    venue:'5d4e451e-a1c1-4e47-93f6-eba23f4f1f86'
+  });
+  const publicSeanceId=s=>typeof s==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/.test(s);
+  function kyivDateTime(day,clock){
+    if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day))return null;
+    const m=String(clock||'').match(/^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/);
+    if(!m||+m[1]>23||+m[2]>59||+(m[3]||0)>59)return null;
+    const time=m[1].padStart(2,'0')+':'+m[2]+':'+(m[3]||'00');
+    const nominal=Date.parse(day+'T'+time+'Z');
+    if(!Number.isFinite(nominal))return null;
+    // Kyiv's UTC offset is +2 or +3. Verify rather than guessing an offset,
+    // and reject nonexistent/ambiguous local times at the DST switch.
+    const matches=[2,3].map(h=>new Date(nominal-h*3600000)).filter(d=>{
+      const p=parts(d,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+      return p.year+'-'+p.month+'-'+p.day===day&&p.hour+':'+p.minute+':'+p.second===time;
+    });
+    return matches.length===1?matches[0]:null;
+  }
+  async function ticketEvents({org=null,venue=null,now=new Date(),publicVenues=null}={}){
+    if((org&&org!==ticketSource.org)||(venue&&venue!==ticketSource.venue))return [];
+    // site_directory enforces city, host and venue public visibility on the server.
+    const vs=publicVenues||await venues({id:ticketSource.venue,org:ticketSource.org});
+    const v=vs.find(v=>v.id===ticketSource.venue&&v.organizationId===ticketSource.org&&v.typeId==='theatres');
+    if(!v)return [];
+    const url=new URL(ticketSource.origin+'/rest/v1/seances');
+    url.searchParams.set('select','id,show,date,time,poster_url,venue_id,active,status,archived,seance_visuals(poster_url,event_text,live_poster_url)');
+    url.searchParams.set('active','eq.true');
+    url.searchParams.set('venue_id','in.(academy,academy-ruhu)');
+    url.searchParams.set('date','gte.'+dateOf(now));
+    url.searchParams.set('order','date.asc,time.asc,id.asc');
+    const out=[],seen=new Set(),end=now.getTime()+60*86400000;
+    for(let offset=0;offset<=10000;offset+=100){
+      url.searchParams.set('limit','100');url.searchParams.set('offset',String(offset));
+      const r=await fetch(url.href,{headers:{apikey:ticketSource.key,Authorization:'Bearer '+ticketSource.key},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+      if(!r.ok)throw Error('TICKET_SOURCE_UNAVAILABLE');
+      const rows=await r.json();if(!Array.isArray(rows)||rows.length>100)throw Error('TICKET_SOURCE_BAD_RESPONSE');
+      for(const row of rows){
+        if(!row||row.active!==true||row.archived===true||!['academy','academy-ruhu'].includes(row.venue_id)||['archived','cancelled','canceled','postponed'].includes(String(row.status||'').toLowerCase().trim())||!publicSeanceId(row.id)||seen.has(row.id)||typeof row.show!=='string'||!row.show.trim())continue;
+        const d=kyivDateTime(row.date,row.time);if(!d||d<=now||d.getTime()>=end)continue;
+        seen.add(row.id);
+        const visual=Array.isArray(row.seance_visuals)?row.seance_visuals[0]:row.seance_visuals;
+        const poster=safeURL(visual?.poster_url)||safeURL(row.poster_url);
+        const target='https://monks-commits.github.io/ticketing-core/site-project/pages/hall.html?seance='+encodeURIComponent(row.id);
+        out.push({id:'va-ticket:'+row.id,eventId:'va-ticket:'+row.id,source:'va_ticket_storefront',sourceSessionId:row.id,
+          title:row.show.trim(),venue:v.id,venueName:v.name,venueType:v.typeId,organizer:v.organizationId,organizerName:v.organizationName,district:v.district,type:'Вистава',
+          date:dateOf(d),time:timeOf(d),startsAt:d.toISOString(),duration:null,free:false,desc:typeof visual?.event_text==='string'?visual.event_text:'',age:null,posterUrl:poster,
+          participation:{kind:'va_ticket',verified:true,url:target}});
+      }
+      if(rows.length<100)return out;
+    }
+    throw Error('TICKET_SOURCE_TOO_MANY_RESULTS');
+  }
+  async function events({org=null,venue=null,session=null,now=new Date(),publicVenues=null}={}){
+    const ticketRequested=typeof session==='string'&&session.startsWith('va-ticket:');
+    const rows=ticketRequested?[]:await all('site_events',{p_from:now.toISOString(),p_to:new Date(now.getTime()+60*86400000).toISOString(),p_org:org,p_venue:venue,p_session:session});
+    const native=rows.filter(x=>x&&uuid(x.session_id)&&uuid(x.event_id)&&uuid(x.venue_id)&&uuid(x.organizer_id)&&typeof x.title==='string'&&Number.isFinite(Date.parse(x.starts_at))&&Number.isInteger(x.duration_minutes)&&['open_entry','va_ticket','va_registration','external'].includes(x.participation_kind))
       .map(x=>{
         const d=new Date(x.starts_at),url=safeURL(x.action_url);
         return {id:x.session_id,eventId:x.event_id,title:x.title,venue:x.venue_id,venueName:x.venue_name,venueType:x.venue_type,
@@ -80,11 +140,24 @@
           startsAt:d.toISOString(),duration:x.duration_minutes,free:['open_entry','va_registration'].includes(x.participation_kind),
           desc:x.description,age:x.age_rating,participation:{kind:x.participation_kind,verified:!!url,url}};
       }).filter(x=>x.participation.kind==='open_entry'||x.participation.verified);
+    if(session&&!ticketRequested)return native;
+    try{
+      const mirrored=await ticketEvents({org,venue,now,publicVenues});
+      // If a native event has the same verified purchase link, show only the
+      // live mirrored event; never duplicate the same source session.
+      const unique=native.filter(e=>!mirrored.some(t=>e.participation.kind==='va_ticket'&&(
+        e.participation.url===t.participation.url||e.participation.url==='https://vash-admin.com/afisha?seance='+encodeURIComponent(t.sourceSessionId)
+      )));
+      return [...unique,...mirrored.filter(e=>!ticketRequested||e.id===session)].sort((a,b)=>a.startsAt.localeCompare(b.startsAt));
+    }catch{
+      // Existing city events remain available; never show stale ticket rows.
+      native.mirrorUnavailable=true;return native;
+    }
   }
   async function load(){
-    const now=new Date(),[vs,es]=await Promise.all([venues(),events({now})]),V=base(now);
+    const now=new Date(),vs=await venues(),es=await events({now,publicVenues:vs}),V=base(now);
     const ids=new Set(vs.map(v=>v.id));
-    V.venues=vs;V.events=es.filter(e=>ids.has(e.venue));return V;
+    V.venues=vs;V.events=es.filter(e=>ids.has(e.venue));V.mirrorUnavailable=!!es.mirrorUnavailable;return V;
   }
   const errorText=e=>e?.message==='NO_CONFIG'?'Технічне підключення сайту ще не налаштовано.':e?.message==='TOO_MANY_RESULTS'?'Забагато результатів. Звузьте пошук.':'Не вдалося завантажити дані. Спробуйте оновити сторінку пізніше.';
   window.VA_PUBLIC=Object.freeze({base,orgs,venues,events,load,uuid,safeURL,errorText});
