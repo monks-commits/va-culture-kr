@@ -4,6 +4,7 @@
   const EXPECTED_ORIGIN='https://lyvdrqilglqwkmajmbai.supabase.co';
   let config=null, token=null, expires=0, generation=0, expiryTimer=null, email=null;
   let rights=null, options=null, selectedDraft=null, selectedReview=null, busy=false;
+  let workspaces=[],activeWorkspace=null,workspaceLoading=false;
   let directory=null, directoryOffset=0, orgEdit=null, venueEdit=null, memberOrg=null;
   const roleNames={owner:'Власник організації',editor:'Редактор',viewer:'Перегляд',moderator:'Модератор міста',admin:'Адміністратор міста'};
   const statusNames={draft:'Чернетка',returned:'На доопрацюванні',submitted:'На модерації',approved:'Схвалено',withdrawn:'Знято з публікації'};
@@ -28,8 +29,11 @@
     throw Error('Потрібен публічний publishable key або anon key саме цього проєкту. Секретні ключі заборонені.');
   }
   function clearView(){
+    workspaces=[];activeWorkspace=null;workspaceLoading=false;
     $('roles').replaceChildren();$('revision-list').replaceChildren();
     msg('identity','');msg('context-message','');msg('read-message','');flip('read-panel',false);resetWorkspace();
+    flip('cabinet-choice',false);flip('cabinet-nav',false);flip('switch-cabinet',false);
+    setCabinetHeading('Вхід до кабінетів','Кабінет учасника та адміністратора міста. Доступ визначається після входу.','login');
   }
   function clearSession(message='') {
     generation++;token=null;expires=0;email=null;clearTimeout(expiryTimer);expiryTimer=null;
@@ -60,30 +64,76 @@
     if(err.status)return 'Запит не виконано (HTTP '+err.status+').';
     return 'Не вдалося отримати відповідь. Перевірте підключення до Інтернету та налаштування проєкту.';
   }
-  function addRole(label,description){
-    const article=document.createElement('article'),title=document.createElement('strong'),detail=document.createElement('p');
-    title.textContent=label;detail.textContent=description;detail.className='meta';article.append(title,detail);$('roles').append(article);
+  function setCabinetHeading(title,description,kind){
+    msg('cabinet-title',title);msg('cabinet-description',description);
+    msg('cabinet-bar',kind==='city'?'VA · Міське управління':kind==='participant'?'VA · Кабінет учасника':'VA · Особистий вхід');
+    document.body.dataset.cabinet=kind;
+    document.title=title+' — VA Культурний простір';
   }
+  function clearActiveWorkspace(){
+    activeWorkspace=null;flip('read-panel',false);flip('cabinet-nav',false);flip('switch-cabinet',false);
+    $('revision-list').replaceChildren();msg('read-message','');resetWorkspace();
+    $('nav-events').hidden=true;$('nav-intake').hidden=true;$('nav-directory').hidden=true;$('nav-catalog').hidden=true;
+  }
+  function showWorkspaceChoice(){
+    clearActiveWorkspace();
+    setCabinetHeading('Мої кабінети','Оберіть робочий простір, до якого вам надано доступ.','login');
+    flip('cabinet-choice',true);$('roles').replaceChildren();
+    for(const w of workspaces){
+      const card=make('article',undefined,'cabinet-card');
+      card.dataset.kind=w.kind;
+      card.append(make('h3',w.title),make('p',w.subtitle,'role-detail'),
+        button('Відкрити кабінет',()=>activateWorkspace(w),'action'));
+      $('roles').append(card);
+    }
+  }
+  async function activateWorkspace(w){
+    if(workspaceLoading||busy||intakeBusy||!workspaces.includes(w))return;
+    const g=++generation;clearActiveWorkspace();workspaceLoading=true;activeWorkspace=w;
+    rights={organizations:w.kind==='participant'?[w.record]:[],staff:w.kind==='city'?[w.record]:[]};
+    flip('cabinet-choice',false);flip('switch-cabinet',workspaces.length>1);
+    setCabinetHeading(w.title,w.subtitle,w.kind);
+    msg('events-heading',w.kind==='city'?'Події міста та модерація':'Мої події');
+    flip('read-panel',true);flip('editor-panel',writableOrgs().length>0);flip('catalog-panel',isModerator());
+    flip('nav-events',true);flip('nav-catalog',isModerator());
+    if(isAdmin()){
+      flip('admin-directory-panel',true);flip('intake-panel',true);
+      flip('nav-intake',true);flip('nav-directory',true);
+    }
+    flip('cabinet-nav',true);
+    try{
+      await loadWorkspace();
+      if(g===generation&&isAdmin()){await loadDirectory();if(g===generation)await loadIntake();}
+    }finally{
+      if(g===generation){workspaceLoading=false;$('refresh-context').disabled=false;}
+    }
+  }
+  $('switch-cabinet').addEventListener('click',()=>{
+    if(workspaceLoading||busy||intakeBusy)return;
+    generation++;showWorkspaceChoice();window.scrollTo({top:0,behavior:'smooth'});
+  });
   async function context(){
-    const g=generation;clearView();$('refresh-context').disabled=true;msg('identity',email||'');msg('context-message','Сервер перевіряє призначені права…');
+    if(workspaceLoading||busy||intakeBusy)return;
+    const g=++generation;clearView();workspaceLoading=true;
+    $('refresh-context').disabled=true;msg('identity',email||'');msg('context-message','Сервер перевіряє призначені права…');
     try{
       const data=await rpc('my_context');if(g!==generation)return;
       if(!data||!Array.isArray(data.organizations)||!Array.isArray(data.city_staff))throw Error('BAD_RESPONSE');
       const organizations=data.organizations,staff=data.city_staff;
-      if(!organizations.length&&!staff.length){msg('context-message','Авторизація працює. Активних організацій та міських ролей не призначено. Доступ до робочих операцій закритий.');return;}
+      workspaces=[
+        ...staff.filter(r=>r.city_id==='kr'&&['admin','moderator'].includes(r.role)).map(r=>({kind:'city',record:r,title:roleNames[r.role]+' — Кривий Ріг',subtitle:r.role==='admin'?'Заявки, учасники простору, модерація та публікація подій.':'Модерація та перевірка подій міста.'})),
+        ...organizations.filter(r=>r.city_id==='kr'&&['owner','editor','viewer'].includes(r.role)).map(r=>({kind:'participant',record:r,title:'Кабінет учасника',subtitle:String(r.name??'Організація')+' · '+roleNames[r.role]}))
+      ];
+      if(!workspaces.length){
+        setCabinetHeading('Доступ очікує підключення','Для цього облікового запису ще немає активного кабінету.','login');
+        msg('context-message','Авторизація працює. Активних організацій та міських ролей не призначено. Доступ до робочих операцій закритий.');return;
+      }
       msg('context-message','Доступ підтверджено сервером.');
-      for(const o of organizations)addRole(String(o.name??'Організація'),roleNames[o.role]||'Невідома роль');
-      for(const s of staff)addRole(s.city_id==='kr'?'Кривий Ріг':String(s.city_id),roleNames[s.role]||'Невідома роль');
-      rights={organizations,staff};
-      const allowed=organizations.some(o=>o.city_id==='kr'&&['owner','editor','viewer'].includes(o.role))||isModerator();
-      flip('read-panel',allowed);
-      flip('editor-panel',writableOrgs().length>0);
-      flip('catalog-panel',isModerator());
-      if(allowed)await loadWorkspace();
-      if(g===generation&&isAdmin()){flip('admin-directory-panel',true);await loadDirectory();if(g===generation){flip('intake-panel',true);await loadIntake();}}
-
+      workspaceLoading=false;
+      if(workspaces.length===1){await activateWorkspace(workspaces[0]);return;}
+      showWorkspaceChoice();
     }catch(err){if(g!==generation)return;msg('context-message','Вхід успішний, але перевірка прав API не пройшла. '+safeError(err,'rpc'));}
-    finally{if(g===generation)$('refresh-context').disabled=false;}
+    finally{if(g===generation){workspaceLoading=false;$('refresh-context').disabled=false;}}
   }
   $('login-form').addEventListener('submit',async ev=>{
     ev.preventDefault();if(!config||$('sign-in').disabled)return;
@@ -249,13 +299,22 @@
     const g=generation;$('load-revisions').disabled=true;$('refresh-context').disabled=true;msg('read-message','Завантаження…');
     try{
       const opt=await rpc('workspace_options',{p_city:'kr'});if(g!==generation)return;
-      const data=await rpc('list_revisions',{p_city:'kr',p_limit:50,p_offset:0});
-      if(g!==generation)return;
-      if(!opt||!Array.isArray(opt.venues)||!Array.isArray(opt.districts)||!Array.isArray(data))throw Error('BAD_RESPONSE');
+      let data=[],offset=0,more=false;
+      while(true){
+        const page=await rpc('list_revisions',{p_city:'kr',p_limit:50,p_offset:offset});
+        if(g!==generation)return;
+        if(!Array.isArray(page))throw Error('BAD_RESPONSE');
+        data.push(...(activeWorkspace?.kind==='participant'?page.filter(r=>r.organization_id===activeWorkspace.record.id):page));
+        more=page.length===50;
+        if(!more||data.length>=50||activeWorkspace?.kind!=='participant'||offset>=950)break;
+        offset+=50;
+      }
+      data=data.slice(0,50);
+      if(!opt||!Array.isArray(opt.venues)||!Array.isArray(opt.districts))throw Error('BAD_RESPONSE');
       options=opt;
       $('new-event').disabled=!options.venues.length;
       renderRevisions(data);
-      msg('read-message',(typeof success==='string'&&success?success+' ':'')+(data.length?'Записів: '+data.length+(data.length===50?' (перші 50).':'.'):'Доступних подій поки немає.')+(!options.venues.length?' Активних майданчиків поки немає.':''));
+      msg('read-message',(typeof success==='string'&&success?success+' ':'')+(data.length?'Записів: '+data.length+(more?' (перегляд обмежено першими результатами).':'.'):(more?'У завантаженій частині списку подій цього учасника немає.':'Доступних подій поки немає.'))+(!options.venues.length?' Активних майданчиків поки немає.':''));
     }catch(err){if(g===generation){options=null;closeDraft();closeReview();$('revision-list').replaceChildren();$('new-event').disabled=true;msg('read-message',safeError(err,'rpc'));}}
     finally{if(g===generation){$('load-revisions').disabled=false;$('refresh-context').disabled=false;}}
   }

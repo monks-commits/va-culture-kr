@@ -28,3 +28,37 @@
 .pilot .directory-search{margin-top:18px}
 .pilot #directory-message,.pilot #organization-message,.pilot #venue-message,.pilot #member-message{font-size:14px;color:var(--accent);overflow-wrap:anywhere}
 @media(max-width:520px){.pilot .directory-types{grid-template-columns:1fr}}
+
+/* 0.16 — distinct workspaces, based only on verified server roles */
+.pilot{max-width:1060px}
+.pilot .page-head{padding:32px 0 16px}
+.pilot .page-head h1{font-size:clamp(2rem,4.6vw,3.5rem);margin-bottom:10px}
+body[data-cabinet=city] .demo-bar{background:#173452;color:#fff}
+body[data-cabinet=participant] .demo-bar{background:#536d5a;color:#fff}
+body[data-cabinet=city] .pilot .page-head{border-left:5px solid #173452;padding-left:18px;margin:28px 0 18px;padding-top:4px}
+body[data-cabinet=participant] .pilot .page-head{border-left:5px solid #536d5a;padding-left:18px;margin:28px 0 18px;padding-top:4px}
+.pilot .account-bar{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.pilot .account-bar>div:first-child{min-width:0;overflow-wrap:anywhere}
+.pilot .account-bar .hero-actions{margin:0}
+.pilot .account-email{font-weight:650;margin:3px 0 6px}
+.pilot .account-bar #context-message{margin:0}
+.pilot .account-controls{margin:12px 0 22px}
+.pilot #cabinet-choice{margin:22px 0}
+.pilot #roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.pilot #roles .cabinet-card{margin:0;padding:18px;display:flex;flex-direction:column;gap:10px;border-top:4px solid #536d5a;min-width:0}
+.pilot #roles .cabinet-card[data-kind=city]{border-top-color:#173452}
+.pilot .cabinet-card .role-detail{flex:1;color:var(--muted)}
+.pilot .cabinet-nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px}
+.pilot .cabinet-nav a{display:inline-flex;align-items:center;padding:10px 15px;min-height:44px;font-size:14px;font-weight:650;border-radius:4px;background:#efe8dd;color:var(--ink);border:1px solid var(--line)}
+.pilot .cabinet-nav a:hover,.pilot .cabinet-nav a:focus-visible{background:#e6dace;text-decoration:none}
+.pilot .section{scroll-margin-top:16px}
+.pilot .intake-expander{margin:14px 0}
+.pilot .intake-expander summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 17px;min-height:48px;border:1px solid var(--accent);border-radius:4px;color:var(--accent);font-weight:650;cursor:pointer;list-style:none}
+.pilot .intake-expander summary::-webkit-details-marker{display:none}
+.pilot .intake-expander summary::after{content:'+';font-size:22px;line-height:1}
+.pilot .intake-expander[open] summary::after{content:'−'}
+.pilot .primary-expander summary{background:var(--accent);color:white}
+.pilot .intake-expander summary:focus-visible{outline:3px solid #ab683b;outline-offset:3px}
+.pilot #intake-list article,.pilot #intake-invites article{border:1px solid var(--line);padding:18px;border-radius:5px;margin:12px 0;overflow-wrap:anywhere}
+.pilot #intake-link-result{margin-top:14px}
+@media(max-width:600px){.pilot .cabinet-nav a{flex:1 1 46%;justify-content:center;text-align:center}.pilot .account-bar{gap:12px}.pilot .account-bar .hero-actions{width:100%}}

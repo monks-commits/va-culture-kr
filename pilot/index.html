@@ -7,20 +7,20 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://lyvdrqilglqwkmajmbai.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="theme-color" content="#f9f7f1">
-<title>Вхід до пілотного кабінету — VA</title>
+<title>Кабінети — VA Культурний простір</title>
 <link rel="stylesheet" href="../shared/styles.css?v=011">
-<link rel="stylesheet" href="pilot.css?v=011">
+<link rel="stylesheet" href="pilot.css?v=016">
 <script defer src="config.js"></script>
-<script defer src="pilot.js?v=015"></script>
+<script defer src="pilot.js?v=016"></script>
 </head>
 <body>
-<div class="demo-bar">Робочий кабінет · окремий дозвіл адміністратора на публічний показ</div>
+<div class="demo-bar" id="cabinet-bar">VA · Особистий вхід</div>
 <header class="site-header"><div class="wrap header-inner">
 <a class="brand" href="../index.html"><span class="mark">VA</span><span>Культурний простір<br>Кривого Рогу</span></a>
-<a class="action secondary" href="../partner/index.html">Демонстрація кабінету</a>
+<a class="action secondary" href="../index.html">На головну</a>
 </div></header>
 <main class="wrap pilot">
-<section class="page-head"><h1>Вхід до кабінету</h1><p>Подання, перевірка та пілотна публікація подій культурного простору.</p></section>
+<section class="page-head" id="cabinet-header"><h1 id="cabinet-title">Вхід до кабінетів</h1><p id="cabinet-description">Кабінет учасника та адміністратора міста. Доступ визначається після входу.</p></section>
 <div class="workspace-panel" id="config-panel" role="status">
 <h2>Підключення до сервісу</h2>
 <p id="config-message">Перевіряємо налаштування…</p>
@@ -38,23 +38,29 @@
 </form>
 </section>
 <section class="workspace-panel" id="session-panel" hidden>
-<div class="section-head"><h2>Мої права</h2><button id="sign-out" class="action secondary" type="button">Вийти</button></div>
-<p id="identity" class="meta"></p>
-<div class="review-banner approved">Автентифікація успішна.</div>
-<p id="context-message" role="status"></p>
-<div id="roles"></div>
-<div class="hero-actions"><button id="refresh-context" class="action secondary" type="button">Перевірити права ще раз</button></div>
+<div class="account-bar">
+<div><span class="meta">Обліковий запис</span><p id="identity" class="account-email"></p><p id="context-message" role="status" class="meta"></p></div>
+<div class="hero-actions"><button id="switch-cabinet" class="action secondary" type="button" hidden>Змінити кабінет</button><button id="sign-out" class="action secondary" type="button">Вийти</button></div>
+</div>
+<div id="cabinet-choice" hidden><h2>Оберіть кабінет</h2><div id="roles"></div></div>
+<div class="account-controls"><button id="refresh-context" class="link-button" type="button">Перевірити права ще раз</button></div>
+<nav id="cabinet-nav" class="cabinet-nav" aria-label="Розділи кабінету" hidden>
+<a id="nav-intake" href="#intake-panel" hidden>Заявки та запрошення</a>
+<a id="nav-directory" href="#admin-directory-panel" hidden>Учасники простору</a>
+<a id="nav-events" href="#read-panel" hidden>Події</a>
+<a id="nav-catalog" href="#catalog-panel" hidden>Перегляд афіші</a>
+</nav>
 <section id="intake-panel" class="section" hidden>
 <div class="section-head"><h2>Заявки на участь</h2><button id="intake-refresh" class="action secondary" type="button">Оновити</button></div>
 <p class="meta">Створіть посилання для розсилки від «Ваш Адмін». Заявка не надає доступу і не публікує профіль автоматично.</p>
-<details><summary>Створити посилання-запрошення</summary>
+<details class="intake-expander primary-expander"><summary>Створити запрошення</summary>
 <form id="intake-link-form" class="draft-form" autocomplete="off">
 <div class="field"><label for="intake-label">Назва розсилки (тільки для адміністратора)</label><input id="intake-label" maxlength="100" required placeholder="Бібліотеки Кривого Рогу"></div>
 <div class="form-grid"><div class="field"><label for="intake-limit">Ліміт заявок</label><input id="intake-limit" type="number" min="1" max="200" value="30" required></div><div class="field"><label for="intake-days">Дійсне, днів</label><input id="intake-days" type="number" min="1" max="30" value="7" required></div></div>
 <button class="action" type="submit" id="intake-create">Створити посилання</button>
 <div id="intake-link-result" class="field" hidden><label for="intake-link">Посилання для надсилання (збережіть зараз)</label><input id="intake-link" readonly autocomplete="off"><button id="intake-copy" class="action secondary" type="button">Копіювати</button><p class="meta">Код посилання не зберігається у відкритому вигляді. За потреби створіть нове посилання.</p></div>
 </form></details>
-<details><summary>Раніше створені запрошення</summary><div id="intake-invites"></div></details>
+<details class="intake-expander"><summary>Раніше створені запрошення</summary><div id="intake-invites"></div></details>
 <div class="field"><label for="intake-status">Статус заявок</label><select id="intake-status"><option value="pending">Очікують розгляду</option><option value="approved">Схвалені, очікують доступу</option><option value="connected">Підключені</option><option value="rejected">Відхилені</option><option value="all">Усі</option></select></div>
 <p id="intake-message" role="status"></p><div id="intake-list"></div>
 <div class="hero-actions"><button id="intake-prev" class="action secondary" type="button">Попередні</button><button id="intake-next" class="action secondary" type="button">Наступні</button></div>
@@ -92,7 +98,7 @@
 <div class="hero-actions"><button id="directory-prev" class="action secondary" type="button">Попередні</button><button id="directory-next" class="action secondary" type="button">Наступні</button></div>
 </section>
 <section id="read-panel" class="section" hidden>
-<div class="section-head"><h2>Робочий кабінет</h2><button id="load-revisions" class="action secondary" type="button">Оновити</button></div>
+<div class="section-head"><h2 id="events-heading">Події</h2><button id="load-revisions" class="action secondary" type="button">Оновити</button></div>
 <p class="meta">Відображаються лише дані, доступні за вашою роллю. Публічний показ вмикається окремо. Тестові записи залишайте прихованими.</p>
 <p id="read-message" role="status"></p>
 <div id="editor-panel" hidden>
@@ -124,5 +130,5 @@
 <div class="notice"><strong>Безпека пілота.</strong> Пароль передається через HTTPS лише до сервера VA; токен перебуває у пам’яті сторінки. Після перезавантаження потрібно увійти повторно. Права визначає сервер, а не перемикачі інтерфейсу. Заявки приймаються за запрошенням. Самостійне призначення прав відсутнє.</div>
 <noscript><p class="notice">Для входу потрібен JavaScript.</p></noscript>
 </main>
-<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Пілот авторизації</p><a href="../index.html">На головну</a></div></footer>
+<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Кабінети · 0.16</p><a href="../index.html">На головну</a></div></footer>
 </body></html>
