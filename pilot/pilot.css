@@ -77,3 +77,140 @@ body[data-cabinet=participant] .pilot .page-head{border-left:5px solid #536d5a;p
 .pilot .intake-local-status:empty{display:none}
 .pilot .intake-local-status{color:var(--accent);font-size:14px;margin:12px 0 0;overflow-wrap:anywhere}
 @media(max-width:700px){.pilot .intake-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 0.18 — one action dashboard; dialogs preserve the underlying cabinet. */
+.pilot{--modal-bg:#fffdf8}
+.pilot #session-panel{padding:24px}
+.pilot .page-head{padding:20px 0 8px}
+.pilot .page-head h1{font-size:clamp(1.85rem,3.8vw,2.7rem);letter-spacing:-.035em}
+body[data-cabinet=city] .pilot .page-head,body[data-cabinet=participant] .pilot .page-head{margin:18px 0 12px;padding:3px 0 3px 14px}
+.pilot .page-head p{margin:0;font-size:14px}
+.pilot .account-controls{margin:6px 0 18px}
+.pilot .cabinet-dashboard{border-top:1px solid var(--line);padding-top:22px}
+.pilot .cabinet-dashboard h2{font-size:1.55rem;margin:0 0 14px}
+.pilot .workflow-group{margin-bottom:28px}
+.pilot .workflow-actions{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr) 20px minmax(0,1fr) 20px minmax(0,1fr);gap:6px;align-items:stretch}
+.pilot .workflow-step,.pilot .dashboard-action{min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:10px;color:var(--ink);border:1px solid #cfc5b8;border-radius:6px;background:var(--card);padding:15px 12px;min-height:124px;line-height:1.3}
+.pilot .workflow-step strong,.pilot .dashboard-action strong{font-size:15px;line-height:1.25}
+.pilot .workflow-step small,.pilot .dashboard-action small{font-size:12px;line-height:1.4;color:var(--muted)}
+.pilot .workflow-step:hover,.pilot .workflow-step:focus-visible,.pilot .dashboard-action:hover,.pilot .dashboard-action:focus-visible{border-color:var(--accent);background:#f6eae4}
+.pilot .workflow-step[aria-pressed=true]{border:2px solid var(--accent);background:#f6eae4}
+.pilot .step-number{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:white;font-size:14px;font-weight:700}
+.pilot .workflow-arrow{align-self:center;text-align:center;color:var(--accent);font-size:21px;font-weight:650}
+.pilot .management-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px}
+.pilot .dashboard-action{padding:16px;min-height:82px;border-left:3px solid var(--green);gap:6px}
+.pilot .dashboard-action strong{font-size:16px}
+.pilot .cabinet-modal{padding:0;border:1px solid var(--line);border-radius:9px;width:min(840px,calc(100% - 32px));max-width:none;max-height:90vh;max-height:90dvh;background:var(--modal-bg);color:var(--ink);box-shadow:0 16px 64px #16110b44;overflow:hidden}
+.pilot .cabinet-modal[open]{display:flex;flex-direction:column}
+.pilot .cabinet-modal::backdrop{background:#211f1c88}
+.pilot .form-modal{width:min(760px,calc(100% - 32px))}
+.pilot .modal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--modal-bg);flex:0 0 auto}
+.pilot .modal-head .modal-title{font:600 clamp(16px,2.7vw,22px)/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;letter-spacing:0;margin:0;min-width:0;overflow-wrap:anywhere}
+.pilot .modal-head .modal-title:focus{outline:none}
+.pilot .modal-close{flex:none;min-height:38px;padding:8px 11px}
+.pilot .modal-body{overflow:auto;overscroll-behavior:contain;padding:18px 22px 24px;min-height:0}
+html:has(.cabinet-modal[open]){overflow:hidden}
+.pilot .modal-body>.section{padding:0;border:0;margin:0}
+.pilot .modal-body>.section>.section-head>h2,.pilot .modal-body>#catalog-panel>h3{display:none}
+.pilot .modal-body>.section>.section-head{justify-content:flex-end;margin:0 0 12px}
+.pilot .modal-body>.draft-form{margin:0;padding:0;border:0;background:transparent}
+.pilot .modal-body>.draft-form>h3:first-child{display:none}
+.pilot .modal-body form legend{font-weight:650}
+.pilot .modal-body form input:not([type=checkbox]),.pilot .modal-body form textarea,.pilot .modal-body .intake-card textarea{width:100%;min-height:44px;font:inherit;color:var(--ink);border:1px solid #d2c9bf;background:white;padding:9px 11px;border-radius:4px;min-width:0}
+.pilot .modal-body textarea{resize:vertical}
+.pilot #intake-create-details{margin-top:0}
+.pilot #intake-create-details>summary{display:none}
+.pilot #intake-create-details .draft-form{padding:0;margin:0;border:0;background:transparent}
+.pilot .intake-toolbar{display:flex;justify-content:flex-end;gap:10px;align-items:center;margin-bottom:12px}
+.pilot #intake-back{margin-right:auto}
+.pilot .operation-status{padding:10px 12px;margin:0 0 16px;background:#f2ece2;border-radius:4px;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.pilot .operation-status:empty{display:none}
+.pilot #intake-list .intake-card{padding:15px}
+.pilot #intake-list .intake-card .action{margin-top:6px}
+.pilot .intake-card-heading h3{margin:0 0 4px}
+.pilot .intake-card-heading{margin:0 0 9px}
+.pilot #intake-list .intake-current{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--card)}
+.pilot .intake-card p{margin-bottom:7px}
+.pilot .intake-current .field{margin-top:16px}
+.pilot #intake-link-result{background:#e5efe5;padding:12px;border-radius:4px}
+@media(max-width:760px){
+  .pilot .workflow-actions{grid-template-columns:1fr;gap:5px}
+  .pilot .workflow-step{min-height:0;display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:3px 10px;padding:12px}
+  .pilot .step-number{grid-row:1/3}
+  .pilot .workflow-step small{grid-column:2}
+  .pilot .workflow-arrow{transform:rotate(90deg);height:20px;line-height:20px}
+  .pilot .management-actions{grid-template-columns:1fr}
+  .pilot #session-panel{padding:16px}
+}
+@media(max-width:520px){
+  .pilot .cabinet-modal,.pilot .form-modal{width:calc(100% - 16px);max-height:94vh;max-height:94dvh}
+  .pilot .modal-head{padding:12px}
+  .pilot .modal-body{padding:14px 12px 18px}
+  .pilot .modal-close{font-size:12px}
+}
+.pilot .dashboard-primary{background:var(--accent);color:white;border-color:var(--accent)}
+.pilot .dashboard-primary small{color:#f6e8e1}
+.pilot .dashboard-primary:hover,.pilot .dashboard-primary:focus-visible{background:#6c2421;color:white}
+
+/* 0.19 — separate entry pages and Flight Deck-inspired verified progress. */
+.pilot .entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:22px 0 40px}
+.pilot .entry-card{background:var(--card);border:1px solid var(--line);border-top:5px solid #173452;border-radius:7px;padding:26px;display:flex;flex-direction:column;gap:10px;text-decoration:none}
+.pilot .entry-card:hover{border-color:var(--accent);text-decoration:none;box-shadow:0 8px 24px #2a251510}
+.pilot .entry-participant{border-top-color:#536d5a}
+.pilot .entry-kind{font-size:13px;font-weight:650;color:var(--muted)}
+.pilot .entry-card h2{font-size:clamp(1.65rem,3vw,2.2rem);margin:0}
+.pilot .entry-card p{color:var(--muted);flex:1;font-size:15px}
+.pilot .entry-card .action{align-self:flex-start}
+.pilot .entry-admin .action{background:#173452;border-color:#173452;color:#fff}
+.pilot .entry-participant .action{background:#375d4d;border-color:#375d4d;color:#fff}
+body[data-entry=city] #cabinet-bar{background:#173452;color:#fff}
+body[data-entry=participant] #cabinet-bar{background:#375d4d;color:#fff}
+.pilot .dashboard-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.pilot .dashboard-section-head h2{margin:0}
+.pilot .dashboard-section-head .action{min-height:38px;padding:8px 12px}
+.pilot .queue-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pilot .queue-action{min-width:0;display:grid;grid-template-columns:54px minmax(0,1fr);grid-template-rows:auto auto;gap:3px 14px;text-align:left;align-items:center;min-height:92px;padding:13px 15px;background:var(--card);color:var(--ink);border:1px solid #d5cbbd;border-left:4px solid #7e8995;border-radius:6px}
+.pilot .queue-action strong{font-size:16px;line-height:1.25}
+.pilot .queue-action small{font-size:13px;line-height:1.3;color:var(--muted);grid-column:2}
+.pilot .queue-count{grid-row:1/3;display:grid;place-items:center;min-width:44px;min-height:46px;padding:4px;border-radius:5px;background:#e9e5dd;color:#554e45;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pilot .queue-action[data-count-state=waiting]{border-left-color:#ce8128;background:#fff7e9}
+.pilot .queue-action[data-count-state=waiting] .queue-count{background:#f4dfbc;color:#80501c}
+.pilot .queue-action[data-count-state=empty]{border-left-color:#527d59}
+.pilot .queue-action[data-count-state=empty] .queue-count{background:#e3efe2;color:#315e37}
+.pilot .queue-action:hover,.pilot .queue-action:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pilot .intake-tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.pilot #intake-count-message:empty{display:none}
+.pilot #intake-count-message{margin:8px 0}
+.pilot .flight-deck{background:#111c29;color:#edf3f8;border:1px solid #273a4e;border-radius:7px;padding:12px;margin:0 0 18px;display:grid;grid-template-columns:minmax(0,1fr) 15px minmax(0,1fr) 15px minmax(0,1fr) 15px minmax(0,1fr);align-items:stretch;gap:6px}
+.pilot .progress-step{padding:10px 7px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;background:#24313e;border:1px solid #3d4b59;border-radius:5px;min-width:0;min-height:92px}
+.pilot .progress-step strong{font-size:13px;line-height:1.2}
+.pilot .progress-step small{font-size:11px;line-height:1.3;color:#b4c0cb}
+.pilot .progress-lamp{display:grid;place-items:center;min-height:26px;width:26px;border-radius:50%;font-size:13px;font-weight:750;background:#435361;color:#e7eef4}
+.pilot .progress-step.done{background:#123d2a;border-color:#4dcc7d;color:#dcffe8}
+.pilot .progress-step.done .progress-lamp{color:#09311a;background:#48db81;box-shadow:0 0 12px #48db8180}
+.pilot .progress-step.done small{color:#b9edc9}
+.pilot .progress-step.current{background:#4a3418;border-color:#ffbd45;color:#fff0d0}
+.pilot .progress-step.current .progress-lamp{background:#ffbd45;color:#392100;box-shadow:0 0 10px #ffbd4550}
+.pilot .progress-step.current small{color:#ffdc99}
+.pilot .progress-step.failed{background:#4d252b;border-color:#f56b70;color:#ffe8e8}
+.pilot .progress-step.failed .progress-lamp{background:#f56b70;color:#401014}
+.pilot .progress-step.failed small{color:#ffc5c7}
+.pilot .progress-step.off{color:#c0c9d2}
+.pilot .progress-arrow{align-self:center;color:#8193a4;font-size:18px;text-align:center}
+.pilot #intake-list .intake-list-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0;padding:10px 12px}
+.pilot .intake-list-row .intake-card-heading{margin:0;min-width:0}
+.pilot .intake-list-row .intake-card-heading h3{font-size:15px}
+.pilot #intake-list .intake-list-row .action{flex:none;margin:0;min-height:38px;padding:8px 12px}
+.pilot #intake-page-label{align-self:center}
+@media(max-width:760px){
+  .pilot .entry-grid{grid-template-columns:1fr}
+  .pilot .queue-dashboard{grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  .pilot .flight-deck{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:7px}
+  .pilot .progress-arrow{display:none}
+  .pilot .progress-step{padding:7px 3px;gap:5px;min-height:90px}
+  .pilot .progress-step strong{font-size:11px}
+  .pilot .progress-step small{font-size:10px;overflow-wrap:anywhere}
+  .pilot #intake-list .intake-list-row{align-items:stretch;flex-direction:column;gap:8px}
+}

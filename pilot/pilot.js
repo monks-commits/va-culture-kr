@@ -1,6 +1,10 @@
 (() => {
   'use strict';
   const $=id=>document.getElementById(id);
+  const entry=document.body.dataset.entry;
+  const onlyCity=entry==='city',onlyParticipant=entry==='participant';
+  const entryTitle=onlyCity?'Кабінет адміністратора':'Кабінет учасника';
+  const entryDescription=onlyCity?'Управління заявками, учасниками та подіями Кривого Рогу.':'Ваші організації та події. Увійдіть під обліковим записом представника.';
   const EXPECTED_ORIGIN='https://lyvdrqilglqwkmajmbai.supabase.co';
   let config=null, token=null, expires=0, generation=0, expiryTimer=null, email=null;
   let rights=null, options=null, selectedDraft=null, selectedReview=null, busy=false;
@@ -9,7 +13,16 @@
   const roleNames={owner:'Власник організації',editor:'Редактор',viewer:'Перегляд',moderator:'Модератор міста',admin:'Адміністратор міста'};
   const statusNames={draft:'Чернетка',returned:'На доопрацюванні',submitted:'На модерації',approved:'Схвалено',withdrawn:'Знято з публікації'};
   const msg=(id,value)=>{$(id).textContent=value;};
-  const flip=(id,visible)=>{$(id).hidden=!visible;};
+  const dialogs=new Map();
+  const formIds=new Set(['draft-form','review-panel','organization-form','venue-form','member-form']);
+  const flip=(id,visible)=>{
+    $(id).hidden=!visible;
+    const d=dialogs.get(id);
+    if(d){
+      if(!visible&&d.open)d.close();
+      else if(visible&&formIds.has(id)&&!d.open)openDialog(id);
+    }
+  };
   function originFrom(raw) {
     const value=raw.trim();
     if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co\/?$/.test(value))throw Error('Вкажіть точний Project URL у форматі https://…supabase.co.');
@@ -29,11 +42,12 @@
     throw Error('Потрібен публічний publishable key або anon key саме цього проєкту. Секретні ключі заборонені.');
   }
   function clearView(){
+    closeAllDialogs();
     workspaces=[];activeWorkspace=null;workspaceLoading=false;
     $('roles').replaceChildren();$('revision-list').replaceChildren();
     msg('identity','');msg('context-message','');msg('read-message','');flip('read-panel',false);resetWorkspace();
     flip('cabinet-choice',false);flip('cabinet-nav',false);flip('switch-cabinet',false);
-    setCabinetHeading('Вхід до кабінетів','Кабінет учасника та адміністратора міста. Доступ визначається після входу.','login');
+    setCabinetHeading(entryTitle,entryDescription,'login');
   }
   function clearSession(message='') {
     generation++;token=null;expires=0;email=null;clearTimeout(expiryTimer);expiryTimer=null;
@@ -73,18 +87,21 @@
   }
   function setCabinetHeading(title,description,kind){
     msg('cabinet-title',title);msg('cabinet-description',description);
-    msg('cabinet-bar',kind==='city'?'VA · Міське управління':kind==='participant'?'VA · Кабінет учасника':'VA · Особистий вхід');
+    msg('cabinet-bar',kind==='city'?'VA · Міське управління':kind==='participant'?'VA · Кабінет учасника':'VA · '+entryTitle);
     document.body.dataset.cabinet=kind;
     document.title=title+' — VA Культурний простір';
   }
   function clearActiveWorkspace(){
+    closeAllDialogs();
     activeWorkspace=null;flip('read-panel',false);flip('cabinet-nav',false);flip('switch-cabinet',false);
     $('revision-list').replaceChildren();msg('read-message','');resetWorkspace();
-    $('nav-events').hidden=true;$('nav-intake').hidden=true;$('nav-directory').hidden=true;$('nav-catalog').hidden=true;
+    for(const id of ['nav-events','nav-intake','nav-directory','nav-catalog','nav-new-organization','nav-new-event'])flip(id,false);
   }
   function showWorkspaceChoice(){
     clearActiveWorkspace();
-    setCabinetHeading('Мої кабінети','Оберіть робочий простір, до якого вам надано доступ.','login');
+    setCabinetHeading(entryTitle,onlyCity?'Оберіть міську роль.':'Оберіть організацію, з якою працюєте.','login');
+    msg('workspace-choice-title',onlyCity?'Оберіть роль':'Оберіть організацію');
+    msg('switch-cabinet',onlyCity?'Змінити роль':'Змінити організацію');
     flip('cabinet-choice',true);$('roles').replaceChildren();
     for(const w of workspaces){
       const card=make('article',undefined,'cabinet-card');
@@ -95,29 +112,31 @@
     }
   }
   async function activateWorkspace(w){
-    if(workspaceLoading||busy||intakeBusy||!workspaces.includes(w))return;
+    if(workspaceLoading||busy||intakeBusy||!workspaces.includes(w)||w.kind!==entry)return;
     const g=++generation;clearActiveWorkspace();workspaceLoading=true;activeWorkspace=w;
     rights={organizations:w.kind==='participant'?[w.record]:[],staff:w.kind==='city'?[w.record]:[]};
     flip('cabinet-choice',false);flip('switch-cabinet',workspaces.length>1);
     setCabinetHeading(w.title,w.subtitle,w.kind);
     msg('events-heading',w.kind==='city'?'Події міста та модерація':'Мої події');
+    msg('nav-events-title',w.kind==='city'?'Події та модерація':'Мої події');
+    msg('nav-events-note',w.kind==='city'?'Розгляд, публікація, зняття з показу':writableOrgs().length?'Створити, редагувати, подати на модерацію':'Переглянути події');
     flip('read-panel',true);flip('editor-panel',writableOrgs().length>0);flip('catalog-panel',isModerator());
-    flip('nav-events',true);flip('nav-catalog',isModerator());
+    flip('nav-events',true);flip('nav-catalog',isModerator());flip('nav-new-event',writableOrgs().length>0);$('nav-new-event').disabled=true;
     if(isAdmin()){
       flip('admin-directory-panel',true);flip('intake-panel',true);
-      flip('nav-intake',true);flip('nav-directory',true);
+      flip('nav-intake',true);flip('nav-directory',true);flip('nav-new-organization',true);$('nav-new-organization').disabled=true;
     }
     flip('cabinet-nav',true);
     try{
       await loadWorkspace();
-      if(g===generation&&isAdmin()){await loadDirectory();if(g===generation)await loadIntake();}
+      if(g===generation&&isAdmin()){await Promise.all([loadDirectory(),refreshQueueCounts()]);}
     }finally{
       if(g===generation){workspaceLoading=false;$('refresh-context').disabled=false;}
     }
   }
   $('switch-cabinet').addEventListener('click',()=>{
     if(workspaceLoading||busy||intakeBusy)return;
-    generation++;showWorkspaceChoice();window.scrollTo({top:0,behavior:'smooth'});
+    generation++;showWorkspaceChoice();
   });
   async function context(){
     if(workspaceLoading||busy||intakeBusy)return;
@@ -130,10 +149,11 @@
       workspaces=[
         ...staff.filter(r=>r.city_id==='kr'&&['admin','moderator'].includes(r.role)).map(r=>({kind:'city',record:r,title:roleNames[r.role]+' — Кривий Ріг',subtitle:r.role==='admin'?'Заявки, учасники простору, модерація та публікація подій.':'Модерація та перевірка подій міста.'})),
         ...organizations.filter(r=>r.city_id==='kr'&&['owner','editor','viewer'].includes(r.role)).map(r=>({kind:'participant',record:r,title:'Кабінет учасника',subtitle:String(r.name??'Організація')+' · '+roleNames[r.role]}))
-      ];
+      ].filter(w=>w.kind===entry);
       if(!workspaces.length){
-        setCabinetHeading('Доступ очікує підключення','Для цього облікового запису ще немає активного кабінету.','login');
-        msg('context-message','Авторизація працює. Активних організацій та міських ролей не призначено. Доступ до робочих операцій закритий.');return;
+        const attempted= email;
+        clearSession(onlyCity?'Цей обліковий запис не має міських прав. Увійдіть як адміністратор або модератор.':'Цей обліковий запис не має активного доступу до організації. Перевірте email або зверніться до адміністратора.');
+        $('email').value=attempted||'';return;
       }
       msg('context-message','Доступ підтверджено сервером.');
       workspaceLoading=false;
@@ -221,7 +241,7 @@
       for(const s of r.sessions||[])addSession(s);
     }
     if(!$('sessions').children.length)addSession();
-    flip('draft-form',true);$('draft-form').scrollIntoView({block:'start',behavior:'smooth'});
+    flip('draft-form',true);
   }
   function readPayload(){
     const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -274,7 +294,7 @@
     closeDraft();selectedReview=r;msg('review-title',r.title+' · Версія '+r.revision_no);$('review-note').value='';msg('review-message','');
     flip('review-approve',r.status==='submitted');flip('review-return',r.status==='submitted');
     flip('review-publish',r.status==='approved'&&!r.published);flip('review-withdraw',r.published);
-    flip('review-panel',true);$('review-panel').scrollIntoView({block:'start',behavior:'smooth'});
+    flip('review-panel',true);
   }
   async function submitRevision(r){
     if(!canEdit(r)||busy||!confirm('Надіслати цю версію на модерацію?'))return;
@@ -319,10 +339,10 @@
       data=data.slice(0,50);
       if(!opt||!Array.isArray(opt.venues)||!Array.isArray(opt.districts))throw Error('BAD_RESPONSE');
       options=opt;
-      $('new-event').disabled=!options.venues.length;
+      $('new-event').disabled=!options.venues.length;$('nav-new-event').disabled=$('new-event').disabled;
       renderRevisions(data);
       msg('read-message',(typeof success==='string'&&success?success+' ':'')+(data.length?'Записів: '+data.length+(more?' (перегляд обмежено першими результатами).':'.'):(more?'У завантаженій частині списку подій цього учасника немає.':'Доступних подій поки немає.'))+(!options.venues.length?' Активних майданчиків поки немає.':''));
-    }catch(err){if(g===generation){options=null;closeDraft();closeReview();$('revision-list').replaceChildren();$('new-event').disabled=true;msg('read-message',safeError(err,'rpc'));}}
+    }catch(err){if(g===generation){options=null;closeDraft();closeReview();$('revision-list').replaceChildren();$('new-event').disabled=true;$('nav-new-event').disabled=true;msg('read-message',safeError(err,'rpc'));}}
     finally{if(g===generation){$('load-revisions').disabled=false;$('refresh-context').disabled=false;}}
   }
   $('new-event').addEventListener('click',()=>openDraft());
@@ -398,7 +418,7 @@
       const label=make('label'),check=make('input');check.type='checkbox';check.value=style.code;check.checked=org?.music_styles?.includes(style.code)||false;
       label.append(check,make('span',style.name));$('organization-styles').append(label);
     }
-    msg('organization-message','');flip('organization-form',true);$('organization-form').scrollIntoView({block:'start',behavior:'smooth'});
+    msg('organization-message','');flip('organization-form',true);
   }
   function openVenue(org,v=null){
     if(busy||!isAdmin()||!directory)return;
@@ -407,13 +427,13 @@
     setOptions($('venue-district'),directory.districts.map(d=>[d.code,d.name]));setOptions($('venue-type'),directory.venue_types.map(t=>[t.code,t.name]));
     $('venue-name').value=v?.name||'';$('venue-address').value=v?.address||'';$('venue-status').value=v?.status||'pending';
     if(v){$('venue-district').value=v.district_code;$('venue-type').value=v.type_code;}
-    msg('venue-message','');flip('venue-form',true);$('venue-form').scrollIntoView({block:'start',behavior:'smooth'});
+    msg('venue-message','');flip('venue-form',true);
   }
   function openMember(org,m=null){
     if(busy||!isAdmin()||!directory)return;
     closeDirectoryForms();memberOrg=org.id;$('member-form').reset();msg('member-org',org.name);
     $('member-email').value=m?.email||'';$('member-uid').value=m?.user_id||'';$('member-role').value=m?.role||'editor';
-    msg('member-message','');flip('member-form',true);$('member-form').scrollIntoView({block:'start',behavior:'smooth'});
+    msg('member-message','');flip('member-form',true);
   }
   function renderDirectory(){
     $('directory-list').replaceChildren();if(!directory)return;
@@ -451,12 +471,12 @@
   }
   async function loadDirectory(success=''){
     if(busy||!isAdmin())return;
-    const g=generation;$('directory-refresh').disabled=true;$('organization-new').disabled=true;msg('directory-message','Завантаження учасників…');
+    const g=generation;$('directory-refresh').disabled=true;$('organization-new').disabled=true;$('nav-new-organization').disabled=true;msg('directory-message','Завантаження учасників…');
     try{
       const data=await rpc('admin_directory',{p_city:'kr',p_limit:100,p_offset:directoryOffset});
       if(g!==generation)return;
       if(!data||!Array.isArray(data.organizations)||!Array.isArray(data.types)||!Array.isArray(data.districts)||!Array.isArray(data.venue_types))throw Error('BAD_RESPONSE');
-      directory=data;renderDirectory();$('organization-new').disabled=false;
+      directory=data;renderDirectory();$('organization-new').disabled=false;$('nav-new-organization').disabled=false;
       $('directory-prev').disabled=directoryOffset===0;$('directory-next').disabled=directoryOffset+data.organizations.length>=Number(data.total);
       msg('directory-message',(typeof success==='string'&&success?success+' ':'')+'Організацій: '+data.total+'.');
     }catch(err){if(g===generation){directory=null;$('directory-list').replaceChildren();closeDirectoryForms();msg('directory-message','Довідник недоступний. Перевірте міграції 005–007. '+safeError(err,'rpc'));}}
@@ -485,15 +505,38 @@
   });
   // Intake administration. Private contact data is rendered as text and
   // cleared on sign-out or context change. No Auth credentials are created here.
-  let intake=null,intakeOffset=0,intakeBusy=false,flowId=null,flowSnapshot=null;
+  const INTAKE_PAGE_SIZE=5;
+  let intake=null,intakeOffset=0,intakeBusy=false,flowId=null,flowSnapshot=null,countEpoch=0;
+  function setQueueCount(stage,value){
+    if(!['pending','approved'].includes(stage))return;
+    const valid=Number.isSafeInteger(Number(value))&&Number(value)>=0&&value!==null&&value!=='';
+    msg('intake-count-'+stage,valid?String(value):'—');
+    $('intake-step-'+stage).dataset.countState=valid?(Number(value)>0?'waiting':'empty'):'unknown';
+  }
+  async function refreshQueueCounts(){
+    if(!isAdmin())return;
+    const g=generation,epoch=++countEpoch;
+    $('intake-count-refresh').disabled=true;msg('intake-count-message','Оновлення…');
+    try{
+      const [pending,approved]=await Promise.all(['pending','approved'].map(p_status=>rpc('admin_applications',{p_city:'kr',p_status,p_limit:1,p_offset:0})));
+      if(g!==generation||epoch!==countEpoch)return;
+      setQueueCount('pending',pending?.total??null);setQueueCount('approved',approved?.total??null);
+      msg('intake-count-message','');
+    }catch(err){
+      if(g===generation&&epoch===countEpoch){setQueueCount('pending',null);setQueueCount('approved',null);msg('intake-count-message','Лічильники не оновлено. '+safeError(err,'rpc'));}
+    }finally{if(g===generation&&epoch===countEpoch)$('intake-count-refresh').disabled=false;}
+  }
+  $('intake-count-refresh').addEventListener('click',refreshQueueCounts);
   const intakeLabels={pending:'Очікує розгляду',approved:'Схвалено · очікує доступу',rejected:'Відхилено',connected:'Підключено'};
   const cooperationNames={free:'Безоплатні події',va_tickets:'Продаж квитків VA',external_tickets:'Інший квитковий оператор',professional:'Професійні послуги',consultation:'Консультація'};
   const localDateTime=x=>new Intl.DateTimeFormat('uk-UA',{timeZone:'Europe/Kyiv',dateStyle:'medium',timeStyle:'short'}).format(new Date(x));
   function resetIntake(){
-    intake=null;intakeOffset=0;intakeBusy=false;flowId=null;flowSnapshot=null;flip('intake-panel',false);$('intake-create-details').open=false;flip('intake-link-result',false);
-    $('intake-link').value='';$('intake-link-form').reset();$('intake-status').value='pending';
+    intake=null;intakeOffset=0;intakeBusy=false;flowId=null;flowSnapshot=null;countEpoch++;
+    setQueueCount('pending',null);setQueueCount('approved',null);msg('intake-count-message','');$('intake-count-refresh').disabled=false;flip('intake-panel',false);$('intake-create-details').open=false;flip('intake-link-result',false);
+    $('intake-link').value='';$('intake-invites-details').open=false;$('intake-link-form').reset();$('intake-status').value='pending';
     $('intake-list').replaceChildren();$('intake-invites').replaceChildren();msg('intake-message','');
     for(const id of ['intake-refresh','intake-create','intake-prev','intake-next','intake-status'])$(id).disabled=false;
+    showIntakeView('pending');
     syncIntakeSteps();
   }
   const intakeErrors={
@@ -505,27 +548,69 @@
     VA_INTAKE_ORGANIZATION_UNAVAILABLE:'Організація недоступна. Перевірте її статус.',
     VA_INTAKE_INVALID:'Перевірте заповнені поля.'
   };
+  const stageTitles={invite:'Створити запрошення',pending:'Очікують розгляду',approved:'Очікують доступу',connected:'Історія · Підключені',rejected:'Історія · Відхилені'};
+  function renderProgress(status){
+    const wrap=$('intake-progress');wrap.replaceChildren();flip('intake-progress',!!status);
+    if(!status)return;
+    const stages=[
+      ['Запрошення',status==='invite_wait'?'current':'done'],
+      ['Заявка',status==='invite_ready'?'current':status==='invite_wait'?'off':'done'],
+      ['Схвалення',status==='rejected'?'failed':status==='approved'||status==='connected'?'done':status==='pending'?'current':'off'],
+      ['Доступ',status==='connected'?'done':status==='approved'?'current':'off']
+    ];
+    const descriptions={done:'Виконано',current:'Очікує дії',off:'Ще не виконано',failed:'Відхилено'};
+    stages.forEach(([name,state],i)=>{
+      if(i)wrap.append(make('span','→','progress-arrow'));
+      const lamp=make('div',undefined,'progress-step '+state);
+      lamp.append(make('span',state==='done'?'✓':state==='failed'?'×':String(i+1),'progress-lamp'),make('strong',name),make('small',status==='invite_ready'&&i===1?'Очікуємо заявку':descriptions[state]));
+      wrap.append(lamp);
+    });
+  }
+  function showIntakeView(stage){
+    const invite=stage==='invite',history=stage==='connected'||stage==='rejected';
+    flip('intake-invite-view',invite);flip('intake-queue-view',!invite);
+    $('intake-create-details').open=invite;
+    if(dialogs.has('intake-panel'))msg('dialog-title-intake-panel',flowId?({pending:'Розгляд заявки',approved:'Надання доступу',connected:'Учасника підключено',rejected:'Заявку відхилено'}[stage]||stageTitles[stage]):stageTitles[stage]||'Заявки на участь');
+    flip('intake-back',!invite&&!!flowId);
+    flip('intake-queue',history&&!flowId);
+    if(history){
+      for(const opt of $('intake-status').children)opt.hidden=!['connected','rejected'].includes(opt.value);
+    }
+    flip('intake-paging',!flowId&&!invite);
+    renderProgress(invite?($('intake-link').value?'invite_ready':'invite_wait'):flowId?flowSnapshot?.status:null);
+  }
   function syncIntakeSteps(){
-    const selected=$('intake-create-details').open?'invite':$('intake-status').value;
+    const selected=$('intake-invite-view').hidden?$('intake-status').value:'invite';
     for(const step of ['invite','pending','approved','connected']){
       const node=$('intake-step-'+step);
-      node.setAttribute('aria-pressed',String(step===selected));
+      node.setAttribute('aria-pressed',String(dialogs.get('intake-panel')?.open===true&&step===selected));
     }
   }
   function chooseIntakeStage(stage){
     if(intakeBusy||busy||!isAdmin())return;
     flowId=null;flowSnapshot=null;
-    $('intake-create-details').open=stage==='invite';
-    if(stage==='invite'){syncIntakeSteps();$('intake-label').focus();return;}
-    $('intake-status').value=stage;intakeOffset=0;syncIntakeSteps();loadIntake();
+    if(stage!=='invite'){$('intake-status').value=stage;intakeOffset=0;}
+    showIntakeView(stage);openDialog('intake-panel');syncIntakeSteps();
+    if(stage==='invite'){
+      msg('intake-message','');renderIntake();$('intake-label').focus({preventScroll:true});
+      if(!intake)loadIntake();
+      return;
+    }
+    $('intake-list').replaceChildren();loadIntake();
+  }
+  function selectApplication(a){
+    if(busy||intakeBusy||!isAdmin())return;
+    flowId=a.id;flowSnapshot=a;
+    showIntakeView(a.status);
+    renderIntake();resetDialogPosition('intake-panel');
   }
   function advanceApplication(a,status,extra={}){
     flowId=a.id;
     flowSnapshot={...a,...extra,status};
-    $('intake-create-details').open=false;
     $('intake-status').value=status;intakeOffset=0;
-    syncIntakeSteps();
+    showIntakeView(status);syncIntakeSteps();
     if(intake){intake.applications=[flowSnapshot,...intake.applications.filter(x=>x.id!==a.id&&x.status===status)];renderIntake();}
+    resetDialogPosition('intake-panel');
   }
   async function intakeAction(name,args,success,after,localStatus=null){
     if(intakeBusy||busy||!isAdmin())return;
@@ -534,7 +619,7 @@
     try{
       const r=await rpc(name,{p_city:'kr',...args});if(g!==generation)return;
       if(after&&await after(r)===false)return;if(g!==generation)return;
-      msg('intake-message',success);await loadIntake(success,true);
+      msg('intake-message',success);await Promise.all([loadIntake(success,true),refreshQueueCounts()]);
     }catch(err){if(g===generation){
       const message=intakeErrors[err.intakeCode]||'Операцію не виконано. '+safeError(err,'rpc')+' Оновіть заявки перед повторною спробою.';
       msg('intake-message',message);if(localStatus)localStatus.textContent=message;
@@ -555,14 +640,22 @@
     if(flowId){
       const actual=rows.find(x=>x.id===flowId);
       if(actual){flowSnapshot=actual;rows=[actual,...rows.filter(x=>x.id!==flowId)];}
-      else if(flowSnapshot&&flowSnapshot.status===$('intake-status').value){rows=[flowSnapshot,...rows];}
+      else if(flowSnapshot){rows=[flowSnapshot,...rows];}
+      rows=rows.filter(x=>x.id===flowId);
     }
     for(const a of rows){
       const card=make('article',undefined,'directory-card intake-card'),typeNames=a.types.map(t=>directory?.types.find(x=>x.code===t)?.name||t);
       if(a.id===flowId)card.className+=' intake-current';
       const headline=make('div',undefined,'intake-card-heading');
       headline.append(make('h3',a.organization_name),make('p',intakeLabels[a.status]+' · '+localDateTime(a.created_at),'meta'));
-      card.append(headline,make('p',typeNames.join(' · ')),make('p',cooperationNames[a.cooperation]||a.cooperation),
+      card.append(headline);
+      if(!flowId){
+        card.className+=' intake-list-row';
+        const labels={pending:'Розглянути заявку →',approved:'Надати доступ →',connected:'Переглянути результат →',rejected:'Переглянути заявку →'};
+        card.append(button(labels[a.status]||'Відкрити заявку →',()=>selectApplication(a),['pending','approved'].includes(a.status)?'action':'action secondary'));
+        $('intake-list').append(card);continue;
+      }
+      card.append(make('p',typeNames.join(' · ')),make('p',cooperationNames[a.cooperation]||a.cooperation),
         make('p',a.representative_name+' · '+a.position,'meta'),make('p',a.email,'intake-email'));
       if(a.website)card.append(make('p',a.website,'meta'));if(a.notes)card.append(make('p',a.notes));
       if(a.review_note)card.append(make('p','Рішення: '+a.review_note,'meta'));
@@ -616,29 +709,30 @@
     }
     if(!rows.length)$('intake-list').append(make('p','Заявок за цим статусом немає.','meta'));
     $('intake-prev').disabled=intakeOffset===0;$('intake-next').disabled=intakeOffset+intake.applications.length>=Number(intake.total);
+    msg('intake-page-label',intake.total?String(intakeOffset+1)+'–'+String(Math.min(intakeOffset+INTAKE_PAGE_SIZE,Number(intake.total)))+' з '+intake.total:'');
   }
   async function loadIntake(success='',internal=false){
     if(!isAdmin()||(!internal&&intakeBusy))return;
-    const g=generation;if(!internal)intakeBusy=true;$('intake-refresh').disabled=true;$('intake-status').disabled=true;
+    const g=generation;if(!internal){intakeBusy=true;msg('intake-message','Завантаження заявок…');if(!flowId)$('intake-list').replaceChildren();}$('intake-refresh').disabled=true;$('intake-status').disabled=true;
     try{
-      const data=await rpc('admin_applications',{p_city:'kr',p_status:$('intake-status').value,p_limit:50,p_offset:intakeOffset});
+      const data=await rpc('admin_applications',{p_city:'kr',p_status:$('intake-status').value,p_limit:INTAKE_PAGE_SIZE,p_offset:intakeOffset});
       if(g!==generation)return;if(!data||!Array.isArray(data.applications)||!Array.isArray(data.invites))throw Error('BAD_RESPONSE');
-      intake=data;renderIntake();syncIntakeSteps();if(flowId&&internal)$('intake-list').children[0]?.scrollIntoView({block:'nearest',behavior:'smooth'});msg('intake-message',(typeof success==='string'&&success?success+' ':'')+'Заявок: '+data.total+'.');
+      intake=data;setQueueCount($('intake-status').value,data.total);renderIntake();syncIntakeSteps();msg('intake-message',(typeof success==='string'&&success?success+' ':'')+'Заявок: '+data.total+'.');
     }catch(err){if(g===generation){intake=null;$('intake-list').replaceChildren();$('intake-invites').replaceChildren();msg('intake-message','Черга недоступна. Перевірте міграцію 008. '+safeError(err,'rpc'));}}
     finally{if(g===generation){if(!internal){intakeBusy=false;$('intake-status').disabled=false;}$('intake-refresh').disabled=false;}}
   }
-  $('intake-refresh').addEventListener('click',()=>{if(!intakeBusy){flowId=null;flowSnapshot=null;loadIntake();}});
-  $('intake-status').addEventListener('change',()=>{if(!intakeBusy){flowId=null;flowSnapshot=null;intakeOffset=0;$('intake-create-details').open=false;syncIntakeSteps();loadIntake();}});
+  $('intake-refresh').addEventListener('click',()=>{if(!intakeBusy){flowId=null;flowSnapshot=null;showIntakeView($('intake-invite-view').hidden?$('intake-status').value:'invite');loadIntake();}});
+  $('intake-status').addEventListener('change',()=>{if(!intakeBusy){flowId=null;flowSnapshot=null;intakeOffset=0;showIntakeView($('intake-status').value);syncIntakeSteps();loadIntake();}});
   for(const step of ['invite','pending','approved','connected'])$('intake-step-'+step).addEventListener('click',()=>chooseIntakeStage(step));
-  $('intake-create-details').addEventListener('toggle',syncIntakeSteps);
-  $('intake-to-applications').addEventListener('click',()=>{chooseIntakeStage('pending');$('intake-queue').scrollIntoView({block:'start',behavior:'smooth'});});
-  $('intake-prev').addEventListener('click',()=>{if(!intakeBusy&&intakeOffset){flowId=null;flowSnapshot=null;intakeOffset=Math.max(0,intakeOffset-50);loadIntake();}});
-  $('intake-next').addEventListener('click',()=>{if(!intakeBusy&&intake&&intakeOffset+50<Number(intake.total)){flowId=null;flowSnapshot=null;intakeOffset+=50;loadIntake();}});
+  $('intake-back').addEventListener('click',()=>{if(!intakeBusy&&!busy){flowId=null;flowSnapshot=null;showIntakeView($('intake-status').value);loadIntake();resetDialogPosition('intake-panel');}});
+  $('intake-to-applications').addEventListener('click',()=>chooseIntakeStage('pending'));
+  $('intake-prev').addEventListener('click',()=>{if(!intakeBusy&&intakeOffset){flowId=null;flowSnapshot=null;intakeOffset=Math.max(0,intakeOffset-INTAKE_PAGE_SIZE);loadIntake();}});
+  $('intake-next').addEventListener('click',()=>{if(!intakeBusy&&intake&&intakeOffset+INTAKE_PAGE_SIZE<Number(intake.total)){flowId=null;flowSnapshot=null;intakeOffset+=INTAKE_PAGE_SIZE;loadIntake();}});
   $('intake-link-form').addEventListener('submit',ev=>{
     ev.preventDefault();if(intakeBusy||!isAdmin())return;
     intakeAction('admin_create_application_link',{p_label:$('intake-label').value.trim(),p_max:Number($('intake-limit').value),p_days:Number($('intake-days').value)},'Посилання створено.',r=>{
       if(!r||typeof r.token!=='string'||!/^[0-9a-f]{64}$/.test(r.token))throw Error('BAD_RESPONSE');
-      const url=new URL('../apply/index.html',location.href);url.hash='invite='+r.token;$('intake-link').value=url.href;flip('intake-link-result',true);return true;
+      const url=new URL('../apply/index.html',location.href);url.hash='invite='+r.token;$('intake-link').value=url.href;flip('intake-link-result',true);renderProgress('invite_ready');return true;
     });
   });
   $('intake-copy').addEventListener('click',async()=>{
@@ -646,7 +740,62 @@
     try{await navigator.clipboard.writeText(field.value);msg('intake-message','Посилання скопійовано.');}
     catch{field.focus();field.select();msg('intake-message','Скопіюйте виділене посилання (Ctrl+C).');}
   });
+  function closeAllDialogs(){
+    for(const id of [...formIds,...dialogs.keys()]){
+      const d=dialogs.get(id);if(d?.open)d.close();
+    }
+  }
+  function resetDialogPosition(id){
+    const d=dialogs.get(id);if(!d?.open)return;
+    d.querySelector('.modal-body').scrollTop=0;
+    d.querySelector('.modal-title').focus({preventScroll:true});
+  }
+  function openDialog(id){
+    const d=dialogs.get(id);
+    if(!d||$(id).hidden||!activeWorkspace)return;
+    if(!d.open){
+      if(formIds.has(id)){const title=$(id).querySelector('h3')?.textContent;if(title)msg('dialog-title-'+id,title);}
+      if(id==='read-panel')msg('dialog-title-'+id,$('events-heading').textContent);
+      d.showModal();resetDialogPosition(id);
+    }
+  }
+  function closeDialog(id){
+    if(busy||intakeBusy)return;
+    if(id==='draft-form')closeDraft();
+    else if(id==='review-panel')closeReview();
+    else if(formIds.has(id))closeDirectoryForms();
+    else dialogs.get(id)?.close();
+    if(id==='intake-panel')syncIntakeSteps();
+  }
+  function makeDialog(id,title){
+    const content=$(id),dialog=make('dialog',undefined,'cabinet-modal'+(formIds.has(id)?' form-modal':''));
+    dialog.id='dialog-'+id;
+    dialog.setAttribute('aria-labelledby','dialog-title-'+id);
+    const head=make('header',undefined,'modal-head'),heading=make('h2',title,'modal-title');
+    heading.id='dialog-title-'+id;heading.tabIndex=-1;
+    const close=button('Закрити ×',()=>closeDialog(id),'action secondary modal-close');
+    head.append(heading,close);
+    const body=make('div',undefined,'modal-body');body.append(content);
+    dialog.append(head,body);$('session-panel').append(dialog);dialogs.set(id,dialog);
+    dialog.addEventListener('cancel',ev=>{ev.preventDefault();closeDialog(id);});
+    if(id==='intake-panel')dialog.addEventListener('close',syncIntakeSteps);
+  }
+  function setupCabinetDialogs(){
+    for(const [id,title] of [
+      ['draft-form','Подія'],['review-panel','Рішення модератора'],
+      ['organization-form','Організація'],['venue-form','Майданчик'],['member-form','Доступ представника'],
+      ['intake-panel','Заявки на участь'],['admin-directory-panel','Учасники та майданчики'],
+      ['catalog-panel','Внутрішній перегляд афіші'],['read-panel','Події']
+    ])makeDialog(id,title);
+    $('nav-new-organization').addEventListener('click',()=>{if(isAdmin()&&!busy&&!intakeBusy&&directory&&!$('nav-new-organization').disabled){openDialog('admin-directory-panel');openOrganization();}});
+    $('nav-new-event').addEventListener('click',()=>{if(writableOrgs().length&&!busy&&!intakeBusy&&!$('nav-new-event').disabled){openDialog('read-panel');openDraft();}});
+    $('nav-directory').addEventListener('click',()=>{if(isAdmin()&&!busy&&!intakeBusy)openDialog('admin-directory-panel');});
+    $('nav-events').addEventListener('click',()=>{if(rights&&!busy&&!intakeBusy)openDialog('read-panel');});
+    $('nav-catalog').addEventListener('click',()=>{if(isModerator()&&!busy&&!intakeBusy){openDialog('catalog-panel');$('catalog').click();}});
+  }
+  setupCabinetDialogs();
   try{
+    if(!onlyCity&&!onlyParticipant)throw Error('BAD_ENTRY');
     const c=window.VA_CULTURE_CONFIG;
     if(!c||typeof c.projectUrl!=='string'||typeof c.publishableKey!=='string')throw Error('NO_CONFIG');
     const origin=originFrom(c.projectUrl),key=publicKey(c.publishableKey,origin);
