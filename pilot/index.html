@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="../shared/styles.css?v=011">
 <link rel="stylesheet" href="pilot.css?v=011">
 <script defer src="config.js"></script>
-<script defer src="pilot.js?v=011"></script>
+<script defer src="pilot.js?v=015"></script>
 </head>
 <body>
 <div class="demo-bar">Робочий кабінет · окремий дозвіл адміністратора на публічний показ</div>
@@ -44,6 +44,21 @@
 <p id="context-message" role="status"></p>
 <div id="roles"></div>
 <div class="hero-actions"><button id="refresh-context" class="action secondary" type="button">Перевірити права ще раз</button></div>
+<section id="intake-panel" class="section" hidden>
+<div class="section-head"><h2>Заявки на участь</h2><button id="intake-refresh" class="action secondary" type="button">Оновити</button></div>
+<p class="meta">Створіть посилання для розсилки від «Ваш Адмін». Заявка не надає доступу і не публікує профіль автоматично.</p>
+<details><summary>Створити посилання-запрошення</summary>
+<form id="intake-link-form" class="draft-form" autocomplete="off">
+<div class="field"><label for="intake-label">Назва розсилки (тільки для адміністратора)</label><input id="intake-label" maxlength="100" required placeholder="Бібліотеки Кривого Рогу"></div>
+<div class="form-grid"><div class="field"><label for="intake-limit">Ліміт заявок</label><input id="intake-limit" type="number" min="1" max="200" value="30" required></div><div class="field"><label for="intake-days">Дійсне, днів</label><input id="intake-days" type="number" min="1" max="30" value="7" required></div></div>
+<button class="action" type="submit" id="intake-create">Створити посилання</button>
+<div id="intake-link-result" class="field" hidden><label for="intake-link">Посилання для надсилання (збережіть зараз)</label><input id="intake-link" readonly autocomplete="off"><button id="intake-copy" class="action secondary" type="button">Копіювати</button><p class="meta">Код посилання не зберігається у відкритому вигляді. За потреби створіть нове посилання.</p></div>
+</form></details>
+<details><summary>Раніше створені запрошення</summary><div id="intake-invites"></div></details>
+<div class="field"><label for="intake-status">Статус заявок</label><select id="intake-status"><option value="pending">Очікують розгляду</option><option value="approved">Схвалені, очікують доступу</option><option value="connected">Підключені</option><option value="rejected">Відхилені</option><option value="all">Усі</option></select></div>
+<p id="intake-message" role="status"></p><div id="intake-list"></div>
+<div class="hero-actions"><button id="intake-prev" class="action secondary" type="button">Попередні</button><button id="intake-next" class="action secondary" type="button">Наступні</button></div>
+</section>
 <section id="admin-directory-panel" class="section" hidden>
 <div class="section-head"><h2>Учасники простору</h2><button id="directory-refresh" class="action secondary" type="button">Оновити</button></div>
 <p class="meta">Тільки для адміністратора міста. Учасник може належати до кількох напрямів. Майданчик — окреме місце проведення подій. Організатором події може бути будь-який уповноважений учасник.</p>
@@ -106,7 +121,7 @@
 <div id="catalog-panel" class="section" hidden><h3>Внутрішній перегляд опублікованих подій</h3><p class="meta">Прогноз на 30 днів для внутрішнього перегляду. Публічна афіша містить тільки події з окремим дозволом адміністратора.</p><button id="catalog" type="button" class="action secondary">Перевірити афішу пілота</button><p id="catalog-message" role="status"></p><div id="catalog-list"></div></div>
 </section>
 </section>
-<div class="notice"><strong>Безпека пілота.</strong> Пароль передається через HTTPS лише до сервера VA; токен перебуває у пам’яті сторінки. Після перезавантаження потрібно увійти повторно. Права визначає сервер, а не перемикачі інтерфейсу. Самостійна реєстрація відсутня.</div>
+<div class="notice"><strong>Безпека пілота.</strong> Пароль передається через HTTPS лише до сервера VA; токен перебуває у пам’яті сторінки. Після перезавантаження потрібно увійти повторно. Права визначає сервер, а не перемикачі інтерфейсу. Заявки приймаються за запрошенням. Самостійне призначення прав відсутнє.</div>
 <noscript><p class="notice">Для входу потрібен JavaScript.</p></noscript>
 </main>
 <footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Пілот авторизації</p><a href="../index.html">На головну</a></div></footer>

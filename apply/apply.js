@@ -1,0 +1,68 @@
+(async()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id),origin='https://lyvdrqilglqwkmajmbai.supabase.co',schema='va_culture_intake';
+ const status=$('apply-status'),form=$('apply-form'),message=$('apply-message'),submit=$('apply-submit');
+ // Invitation secret is in the URL fragment, never sent as a page URL.
+ const token=new URLSearchParams(location.hash.slice(1)).get('invite')||'';
+ let config=null,busy=false;
+ const hide=()=>{form.hidden=true;};
+ function readConfig(){
+  const c=window.VA_CULTURE_CONFIG;
+  if(!c||typeof c.projectUrl!=='string'||c.projectUrl.replace(/\/$/,'')!==origin||typeof c.publishableKey!=='string')throw Error('NO_CONFIG');
+  const key=c.publishableKey.trim();
+  if(/^sb_publishable_[A-Za-z0-9_-]+$/.test(key))return {key,jwt:false};
+  try{const p=key.split('.');if(p.length!==3)throw Error();const claim=JSON.parse(atob(p[1].replace(/-/g,'+').replace(/_/g,'/')));if(claim.role==='anon'&&claim.ref===new URL(origin).hostname.split('.')[0])return {key,jwt:true};}catch{}
+  throw Error('NO_CONFIG');
+ }
+ async function rpc(name,params){
+  if(!['application_form','submit_application'].includes(name))throw Error('NOT_ALLOWED');
+  const headers={apikey:config.key,'Content-Type':'application/json','Content-Profile':schema,'Accept-Profile':schema};
+  if(config.jwt)headers.Authorization='Bearer '+config.key;
+  const res=await fetch(origin+'/rest/v1/rpc/'+name,{method:'POST',headers,body:JSON.stringify(params),credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+  if(!res.ok)throw Error('SERVER_ERROR');return res.json();
+ }
+ function row(t,target){
+  const l=document.createElement('label');l.className='check';const input=document.createElement('input');input.type='checkbox';input.value=t.code;const span=document.createElement('span');span.textContent=t.name;l.append(input,span);target.append(l);
+ }
+ const checked=id=>[...$(id).querySelectorAll('input:checked')].map(x=>x.value);
+ function refreshStyles(){
+   const visible=checked('application-types').some(x=>['musicians','ensembles'].includes(x));
+   $('application-styles-field').hidden=!visible;
+   if(!visible)for(const i of $('application-styles').querySelectorAll('input'))i.checked=false;
+ }
+ if(!/^[0-9a-f]{64}$/.test(token)){status.textContent='Подання заявки доступне за запрошенням від адміністратора VA. Перейдіть за отриманим посиланням.';return;}
+ try{
+  config=readConfig();
+  const data=await rpc('application_form',{p_token:token});
+  if(!data?.available){status.textContent='Це запрошення більше не діє або вичерпано ліміт заявок. Зверніться до адміністратора VA.';return;}
+  if(!Array.isArray(data.types)||!Array.isArray(data.music_styles))throw Error('BAD_RESPONSE');
+  const names={culture:'Культурні установи',education:'Мистецька освіта',creative:'Творчі учасники',professional:'Професійні послуги',media:'Медіа та спільноти'};
+  for(const [key,label] of Object.entries(names)){
+    const group=document.createElement('div');group.className='directory-type-group';
+    const h=document.createElement('strong');h.textContent=label;group.append(h);
+    for(const t of data.types.filter(x=>x.group_code===key))row(t,group);
+    $('application-types').append(group);
+  }
+  for(const t of data.music_styles)row(t,$('application-styles'));
+  $('application-types').addEventListener('change',refreshStyles);refreshStyles();
+  status.textContent='Запрошення активне. Заповніть коротку анкету.';form.hidden=false;
+ }catch{hide();status.textContent='Не вдалося перевірити запрошення. Оновіть сторінку або зверніться до адміністратора VA.';return;}
+ form.addEventListener('submit',async ev=>{
+   ev.preventDefault();if(busy)return;
+   const types=checked('application-types');
+   if(types.length<1||types.length>10){message.textContent='Оберіть від 1 до 10 напрямів діяльності.';return;}
+   const payload={organization_name:$('application-name').value.trim(),types,music_styles:checked('application-styles'),
+      representative_name:$('application-representative').value.trim(),position:$('application-position').value.trim(),email:$('application-email').value.trim(),
+      cooperation:$('application-cooperation').value,website:$('application-site').value.trim(),notes:$('application-notes').value.trim(),consent:$('application-consent').checked};
+   busy=true;submit.disabled=true;message.textContent='Надсилаємо…';
+   try{
+    const data=await rpc('submit_application',{p_token:token,p_payload:payload});
+    if(data?.status==='received'){
+      form.reset();hide();status.textContent='';$('apply-complete').hidden=false;
+      try{history.replaceState(null,'',location.pathname);}catch{}
+    }else if(data?.status==='unavailable'){hide();status.textContent='Запрошення більше не діє. Зверніться до адміністратора.';}
+    else throw Error('BAD_RESPONSE');
+   }catch{message.textContent='Заявку не вдалося надіслати. Перевірте поля та інтернет, повторіть спробу.';}
+   finally{busy=false;submit.disabled=false;}
+ });
+})();

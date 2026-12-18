@@ -1,0 +1,22 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://lyvdrqilglqwkmajmbai.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'"><meta name="theme-color" content="#f9f7f1"><title>Заявка учасника — VA</title><link rel="stylesheet" href="../shared/styles.css?v=014"><link rel="stylesheet" href="../pilot/pilot.css?v=011"><script defer src="../pilot/config.js"></script><script defer src="apply.js?v=015"></script></head>
+<body><header class="site-header"><div class="wrap header-inner"><a class="brand" href="../index.html"><span class="mark">VA</span><span>Культурний простір<br>Кривого Рогу</span></a><a class="action secondary" href="../pilot/index.html">Кабінет</a></div></header>
+<main class="wrap pilot"><section class="page-head"><h1>Долучитися до простору</h1><p>Заявка для культурних установ, творчих учасників та професійних партнерів Кривого Рогу.</p></section>
+<section class="workspace-panel"><p id="apply-status" role="status">Перевіряємо запрошення…</p>
+<form id="apply-form" hidden autocomplete="off">
+<h2>Відомості про учасника</h2>
+<div class="field"><label for="application-name">Назва установи, колективу або ім’я творчого учасника *</label><input id="application-name" maxlength="200" minlength="2" required></div>
+<fieldset><legend>Напрями діяльності * (від 1 до 10)</legend><div id="application-types" class="directory-types"></div></fieldset>
+<fieldset id="application-styles-field"><legend>Музичні стилі (за потреби)</legend><div id="application-styles" class="directory-types"></div></fieldset>
+<div class="field"><label for="application-site">Офіційний сайт або сторінка (за наявності)</label><input id="application-site" type="url" maxlength="500" placeholder="https://…"></div>
+<div class="field"><label for="application-cooperation">Що вас цікавить? *</label><select id="application-cooperation" required><option value="">Оберіть варіант</option><option value="free">Анонси безоплатних подій</option><option value="va_tickets">Продаж квитків через VA</option><option value="external_tickets">Анонси подій з іншими квитковими операторами</option><option value="professional">Профіль та професійні послуги</option><option value="consultation">Потрібна консультація</option></select></div>
+<h2>Контакт представника</h2>
+<div class="field"><label for="application-representative">Ім’я та прізвище *</label><input id="application-representative" autocomplete="name" maxlength="120" minlength="2" required></div>
+<div class="field"><label for="application-position">Посада або роль *</label><input id="application-position" maxlength="120" minlength="2" required></div>
+<div class="field"><label for="application-email">Робочий email *</label><input id="application-email" type="email" autocomplete="email" maxlength="254" required></div>
+<div class="field"><label for="application-notes">Коментар (необов’язково)</label><textarea id="application-notes" rows="3" maxlength="1000" placeholder="Що важливо для співпраці? Не додавайте паролі, документи чи фінансові дані."></textarea></div>
+<p class="meta">Контактні дані потрібні для розгляду заявки та зв’язку з вами. Вони доступні адміністратору, не публікуються у каталозі. Заявка не є договором, не створює облікового запису та не запускає платних послуг.</p>
+<label class="check"><input id="application-consent" type="checkbox" required>Підтверджую, що можу представляти учасника, і погоджуюся на використання зазначених контактних даних для розгляду заявки.</label>
+<p id="apply-message" role="status" class="workspace-message"></p>
+<button id="apply-submit" type="submit" class="action">Надіслати заявку</button>
+</form>
+<div id="apply-complete" hidden><h2>Заявку отримано</h2><p>Адміністратор перевірить інформацію та зв’яжеться з вами за вказаною адресою. Публікація профілю й доступ до кабінету погоджуються окремо.</p><a class="action secondary" href="../index.html">На головну</a></div></section></main><footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу</p><a href="../index.html">На головну</a></div></footer></body></html>
