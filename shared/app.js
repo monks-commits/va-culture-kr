@@ -18,7 +18,10 @@
   const actionMarkup=(x,cls='action small-action')=>{
     const a=x.participation||{};
     // Approved native links or precise links generated from the mapped public VA storefront.
-    if(a.verified&&a.url&&window.VA_PUBLIC?.safeURL(a.url))return '<a class="'+cls+'" href="'+e(a.url)+'">'+e(actionLabel(x))+'</a>';
+    if(a.verified&&a.url&&window.VA_PUBLIC?.safeURL(a.url)){
+      const intro=x.source==='va_ticket_storefront'?' data-va-ticket-session="'+e(x.sourceSessionId)+'" data-va-ticket-start="'+e(x.startsAt)+'" data-va-ticket-poster="'+e(x.posterUrl||'')+'" data-va-ticket-title="'+e(x.title)+'"':'';
+      return '<a class="'+cls+'" href="'+e(a.url)+'"'+intro+'>'+e(actionLabel(x))+'</a>';
+    }
     if(a.kind==='open_entry')return '<span class="pill free">Вільний вхід</span>';
     return '<span class="meta">Умови участі уточнюються</span>';
   };

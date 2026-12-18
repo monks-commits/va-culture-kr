@@ -95,6 +95,21 @@
     });
     return matches.length===1?matches[0]:null;
   }
+  // The original Academy storefront uses this precise, read-only
+  // seance_visuals request at purchase click time; do not rely on stale
+  // embedded visuals or create a second media record.
+  async function livePoster(sourceSessionId){
+    if(!publicSeanceId(sourceSessionId))return null;
+    const url=new URL(ticketSource.origin+'/rest/v1/seance_visuals');
+    url.searchParams.set('select','live_poster_url');
+    url.searchParams.set('seance_id','eq.'+sourceSessionId);
+    url.searchParams.set('enabled','eq.true');
+    url.searchParams.set('limit','1');
+    const r=await fetch(url.href,{headers:{apikey:ticketSource.key,Authorization:'Bearer '+ticketSource.key},cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
+    if(!r.ok)throw Error('LIVE_POSTER_UNAVAILABLE');
+    const rows=await r.json();
+    return Array.isArray(rows)?safeURL(rows[0]?.live_poster_url):null;
+  }
   async function ticketEvents({org=null,venue=null,now=new Date(),publicVenues=null}={}){
     if((org&&org!==ticketSource.org)||(venue&&venue!==ticketSource.venue))return [];
     // site_directory enforces city, host and venue public visibility on the server.
@@ -160,5 +175,5 @@
     V.venues=vs;V.events=es.filter(e=>ids.has(e.venue));V.mirrorUnavailable=!!es.mirrorUnavailable;return V;
   }
   const errorText=e=>e?.message==='NO_CONFIG'?'Технічне підключення сайту ще не налаштовано.':e?.message==='TOO_MANY_RESULTS'?'Забагато результатів. Звузьте пошук.':'Не вдалося завантажити дані. Спробуйте оновити сторінку пізніше.';
-  window.VA_PUBLIC=Object.freeze({base,orgs,venues,events,load,uuid,safeURL,errorText});
+  window.VA_PUBLIC=Object.freeze({base,orgs,venues,events,load,uuid,safeURL,errorText,livePoster});
 })();

@@ -95,3 +95,13 @@
 .participant-card .meta{margin:0 0 10px}
 #direction-detail input[type=search]{max-width:420px;width:100%;padding:10px 12px;margin:10px 0;border:1px solid #d3cec3;border-radius:3px;background:#fffefa;font:inherit}
 .revision-details{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Live Poster: original VA media, no additional upload. */
+.va-live-dialog{width:min(620px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:18px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);overflow:auto;}
+.va-live-dialog::backdrop{background:rgba(21,17,14,.78);}
+.va-live-heading{font:clamp(1.4rem,3vw,2rem)/1.15 var(--serif);margin:0 0 8px;}
+.va-live-status{font-size:13px;color:var(--muted);margin:0 0 8px;}
+.va-live-status:empty{display:none;}
+.va-live-frame{display:grid;place-items:center;background:#201d1b;border-radius:4px;overflow:hidden;margin:0 0 12px;min-height:90px;}
+.va-live-frame video,.va-live-frame img{display:block;max-width:100%;max-height:min(65dvh,540px);width:auto;height:auto;}
+.va-live-actions{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;}
