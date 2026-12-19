@@ -24,3 +24,14 @@ body[data-entry=city] .pilot .admin-service-planned.shop-entry:hover{border-colo
 .pilot #sale-review-summary .shop-box{margin-top:0}
 .pilot #sale-form[hidden],.pilot #sale-review-form[hidden],.pilot #sale-agreement-fields[hidden]{display:none!important}
 @media(max-width:820px){.pilot .sale-quota-row{grid-template-columns:1fr 1fr}.pilot .sale-quota-row .sale-seats{grid-column:1/-1}}
+
+/* Full-page service catalogue, not a modal. */
+.pilot .shop-page[hidden]{display:none!important}
+.pilot .shop-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0;align-items:start}
+.pilot .shop-column{border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0;overflow-wrap:anywhere}
+.pilot .shop-column h3{font-size:1.15rem;margin:0 0 6px}
+.pilot .shop-column-emphasis{border:2px solid var(--accent,#b98234)}
+.pilot .shop-ad-context{border-left:4px solid var(--accent,#b98234);padding:12px 16px;background:var(--panel,#f3eee2)}
+.pilot .event-poster-preview-content img{display:block;width:auto;max-width:100%;max-height:440px;object-fit:contain;margin:12px auto}
+.pilot #event-poster{max-width:100%}
+@media(max-width:850px){.pilot .shop-columns{grid-template-columns:1fr}.pilot .shop-column-emphasis{grid-row:1}}

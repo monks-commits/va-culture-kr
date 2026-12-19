@@ -85,7 +85,7 @@
         try{const data=await res.json();if(typeof data.message==='string'&&/^VA_DIRECTORY_[A-Z_]+$/.test(data.message))err.directoryCode=data.message;}catch{}
       }
       if(rpc&&/\/(save_draft|submit_revision|review_revision|publish_revision|admin_set_public_visibility|admin_confirm_event_terms|admin_record_free_violation|admin_release_free_hold)$/.test(path)){
-        try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_EVENT_[A-Z_]+|VA_CULTURE_ACTION_NOT_VERIFIED)$/.test(data.message))err.eventCode=data.message;}catch{}
+        try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_EVENT_[A-Z_]+|VA018_POSTER_[A-Z_]+|VA_CULTURE_ACTION_NOT_VERIFIED)$/.test(data.message))err.eventCode=data.message;}catch{}
       }
       if(rpc&&/\/sale_[a-z_]+$/.test(path)){try{const data=await res.json();if(typeof data.message==='string'&&/^VA_SALE_[A-Z_]+$/.test(data.message))err.saleCode=data.message;}catch{}}
       if(rpc&&/\/shop_[a-z0-9_]+$/.test(path)){
@@ -99,7 +99,7 @@
   }
   function rpc(name,params={}){
     if(!token||Date.now()>=expires)throw Error('EXPIRED');
-    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order','sale_submit_request','sale_list_requests','sale_get_poster','sale_review_request','sale_cancel_request'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['my_context','list_revisions','workspace_options','save_draft','save_draft_with_poster','event_get_poster','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order','sale_submit_request','sale_list_requests','sale_get_poster','sale_review_request','sale_cancel_request'].includes(name))throw Error('NOT_ALLOWED');
     return request('/rest/v1/rpc/'+name,params,token,true);
   }
   function safeError(err, phase){
@@ -244,6 +244,8 @@
   const eventModeNames={free:'Безоплатна подія',va_sale:'Платна · продаж квитків VA',paid_ad:'Платна · рекламне розміщення'};
   const eventProductionNames={own:'Власна / репертуарна',guest:'Гастрольна / запрошена'};
   const eventErrors={
+    VA018_POSTER_FORMAT:'Некоректна афіша. Завантажте PNG або JPEG до 1 МБ.',
+    VA018_POSTER_ACTION:'Перевірте дію з афішею.',
     VA_EVENT_TERMS_REQUIRED:'Потрібно заповнити тип події та підтвердити умови. Стару чернетку відкрийте на редагування.',
     VA_EVENT_FREE_CONFLICT:'Безоплатна подія не може передбачати обов’язкову оплату.',
     VA_EVENT_PAID_FIELDS:'Для платної події вкажіть ціну та, за потреби, продавця квитків.',
@@ -264,7 +266,7 @@
   function updateEventMode(){
     if(!eventTermsEnabled)return;
     const mode=eventMode(),free=mode==='free',paid=mode==='va_sale'||mode==='paid_ad',external=mode==='paid_ad';
-    flip('event-free-fields',free);flip('event-paid-fields',paid);flip('event-external-fields',external);
+    flip('event-free-fields',free);flip('event-poster-fields',free);$('event-poster').disabled=!free;$('event-poster-remove').disabled=!free;flip('event-paid-fields',paid);flip('event-external-fields',external);
     $('event-free-confirm').disabled=!free;$('event-free-confirm').required=free;
     $('event-free-kind').disabled=!free;
     for(const id of ['event-price-from','event-price-to'])$(id).disabled=!paid;
@@ -362,10 +364,30 @@
     $('sessions').append(row);
     if(eventTermsEnabled){kind.parentElement.hidden=true;updateEventMode();}
   }
+  const eventPosterData=data=>{
+    if(!data||!['image/png','image/jpeg'].includes(data.mime)||typeof data.base64!=='string')throw Error('POSTER');
+    const b=data.base64.replace(/\s/g,'');
+    if(b.length>1398104||!/^[A-Za-z0-9+/]+={0,2}$/.test(b))throw Error('POSTER');
+    return 'data:'+data.mime+';base64,'+b;
+  };
+  async function eventPosterPreview(revision,target){
+    if(busy||!revision)return;
+    const g=generation;let area=target.querySelector('.event-poster-preview-content');if(!area){area=make('div',undefined,'event-poster-preview-content');target.append(area);}area.replaceChildren();
+    area.append(make('p','Завантаження афіші…','meta'));
+    try{const data=await rpc('event_get_poster',{p_city:'kr',p_revision:revision});if(g!==generation)return;
+      const img=make('img');img.alt='Афіша події';img.src=eventPosterData(data);area.replaceChildren(img);
+    }catch{if(g===generation)area.replaceChildren(make('p','Не вдалося завантажити афішу.','meta'));}
+  }
+  $('event-poster-preview').addEventListener('click',()=>{$('event-poster-preview-area').replaceChildren();eventPosterPreview(selectedDraft?.posterRevision,$('event-poster-preview-area'));});
+  $('event-poster').addEventListener('change',()=>{if($('event-poster').files?.length)$('event-poster-remove').checked=false;});
+  $('event-poster-remove').addEventListener('change',()=>{if($('event-poster-remove').checked)$('event-poster').value='';});
   function openDraft(r=null,copy=false){
     if(busy||!writableOrgs().length||!options?.venues.length)return;
     if(r&&!canEdit(r))return;
-    closeReview();closeDraft();selectedDraft=r?{event:r.event_id,revision:copy?null:r.revision_id}:null;
+    closeReview();closeDraft();selectedDraft=r?{event:r.event_id,revision:copy?null:r.revision_id,posterRevision:r.poster_available?r.revision_id:null}:null;
+    $('event-poster-preview-area').replaceChildren();$('event-poster').value='';$('event-poster-remove').checked=false;
+    flip('event-poster-preview',!!selectedDraft?.posterRevision);flip('event-poster-remove-wrap',!!selectedDraft?.posterRevision);
+    msg('event-poster-state',selectedDraft?.posterRevision?'Афіша збережена. Залиште її або оберіть новий файл.':'Афішу ще не додано.');
     msg('draft-heading',r?(copy?'Нова версія події':'Редагування чернетки'):'Нова подія');
     setOptions($('org'),writableOrgs().map(o=>[o.id,o.name]));
     setOptions($('venue'),options.venues.map(v=>[v.id,v.name+' · '+(options.districts.find(d=>d.code===v.district_code)?.name||v.district_code)+(v.host_organization_name?' · '+v.host_organization_name:'')]));
@@ -431,6 +453,8 @@
     flip('review-approve',r.status==='submitted');flip('review-return',r.status==='submitted');
     flip('review-publish',r.status==='approved'&&!r.published);flip('review-withdraw',r.published);
     setupEventReview(r);
+    const poster=$('event-review-poster');poster.replaceChildren();
+    if(r.poster_available)poster.append(button('Переглянути афішу',()=>eventPosterPreview(r.revision_id,poster)));
     flip('review-panel',true);
   }
   async function submitRevision(r){
@@ -444,6 +468,7 @@
       node.append(make('strong',r.title),make('p',(statusNames[r.status]||r.status)+(r.published?' · Опубліковано в пілоті':'')+(r.is_public?' · Дозволено показ на сайті':'')+' · Версія '+r.revision_no,'meta'),
         make('p',(venue?.name||'Майданчик')+' · '+r.genre,'meta'),make('p',r.description,'revision-details'));
       if(eventTermsEnabled)renderEventTerms(node,r);
+      if(r.poster_available){const poster=make('div',undefined,'event-poster-preview');poster.append(button('Переглянути афішу',()=>eventPosterPreview(r.revision_id,poster)));node.append(poster);}
       if(r.last_return_note)node.append(make('p','Коментар: '+r.last_return_note,'review-banner'));
       for(const s of r.sessions||[])node.append(make('p',dateLabel(s.starts_at)+' · '+s.duration_minutes+' хв · '+(kinds[s.participation_kind]||s.participation_kind)+(s.action_url?' · '+(s.action_verified?'Посилання підтверджено':'Посилання не перевірено'):'') ,'meta'));
       const actions=make('div',undefined,'hero-actions');
@@ -491,7 +516,22 @@
   $('draft-form').addEventListener('submit',async ev=>{
     ev.preventDefault();if(busy)return;
     let payload;try{payload=readPayload();}catch(err){msg('draft-message',err.message);return;}
-    if(await mutation('save_draft',{p_city:'kr',p_org:$('org').value,p_event:selectedDraft?.event||null,p_revision:selectedDraft?.revision||null,p_payload:payload},'draft-message','Чернетку збережено.')){
+    const params={p_city:'kr',p_org:$('org').value,p_event:selectedDraft?.event||null,p_revision:selectedDraft?.revision||null,p_payload:payload};
+    let method='save_draft';
+    if(payload.placement_mode==='free'){
+      method='save_draft_with_poster';const file=$('event-poster').files?.[0],remove=$('event-poster-remove').checked;
+      Object.assign(params,{p_poster_action:file?'replace':remove?'remove':'keep',p_poster_mime:null,p_poster_base64:null,p_source_revision:!selectedDraft?.revision?selectedDraft?.posterRevision||null:null});
+      if(file){
+        if(!['image/png','image/jpeg'].includes(file.type)||file.size<16||file.size>1048576){msg('draft-message','Оберіть PNG або JPEG до 1 МБ.');return;}
+        if(remove){msg('draft-message','Оберіть заміну або видалення афіші, не обидві дії.');return;}
+        const g=generation;busy=true;$('save-draft').disabled=true;msg('draft-message','Підготовка афіші…');
+        try{const bytes=new Uint8Array(await file.arrayBuffer());let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));params.p_poster_mime=file.type;params.p_poster_base64=btoa(str);}
+        catch{if(g===generation)msg('draft-message','Не вдалося прочитати афішу.');return;}
+        finally{if(g===generation){busy=false;$('save-draft').disabled=false;}}
+        if(g!==generation)return;
+      }
+    }
+    if(await mutation(method,params,'draft-message','Чернетку збережено.')){
       closeDraft();await loadWorkspace('Чернетку збережено.');
     }
   });
@@ -1232,7 +1272,7 @@
   }
   function resetShop(){
     if(!shopEnabled)return;
-    shopSeq++;shopData=null;shopOrderData=null;shopView='catalog';shopOffset=0;shopRequest=null;shopQuoteSnapshot=null;shopCart.clear();shopCloseForms();
+    shopRouteClear();shopSeq++;shopData=null;shopOrderData=null;shopView='catalog';shopOffset=0;shopRequest=null;shopQuoteSnapshot=null;shopCart.clear();shopCloseForms();
     for(const id of ['shop-free-list','shop-paid-list','shop-module-list','shop-discount-list','shop-cart-lines','shop-checkout-lines','shop-order-list'])$(id).replaceChildren();
     for(const id of ['shop-panel','shop-cart','shop-orders-view','shop-checkout-view','shop-admin-settings','shop-order-filter-wrap'])flip(id,false);
     flip('shop-catalog-view',true);$('shop-order-filter').value='all';
@@ -1437,14 +1477,31 @@
     }catch(err){if(g===generation&&seq===shopSeq)msg('shop-message',safeError(err,'rpc'));}
     finally{if(g===generation&&seq===shopSeq)$('shop-refresh').disabled=false;}
   }
-  function shopOpen(view='catalog'){
+  function shopRouteClear(){
+    if(window.history&&window.location?.hash==='#services')window.history.replaceState(null,'',window.location.pathname+window.location.search);
+  }
+  function shopExit(){
+    if(busy||intakeBusy)return;
+    flip('shop-panel',false);flip('cabinet-nav',!!activeWorkspace);shopRouteClear();
+  }
+  function shopOpen(view='catalog',context=''){
     if(!shopEnabled||!activeWorkspace||busy||intakeBusy||(!shopOrg()&&!isAdmin()))return;
-    flip('shop-panel',true);openDialog('shop-panel');shopOffset=0;
+    closeAllDialogs();flip('cabinet-nav',false);flip('shop-panel',true);shopOffset=0;
+    flip('shop-ad-context',context==='advertising');$('shop-paid-column').className='shop-column'+(context==='advertising'?' shop-column-emphasis':'');
+    if(window.history&&window.location?.hash!=='#services')window.history.pushState(null,'','#services');
+    window.scrollTo?.(0,0);
     if(view==='orders')shopLoadOrders();else shopLoadCatalog();
   }
   function setupShop(){
     if(!shopEnabled)return;
-    makeDialog('shop-panel',onlyCity?'Послуги та замовлення VA':'Магазин послуг VA');
+    $('shop-back-cabinet').addEventListener('click',shopExit);
+    window.addEventListener?.('popstate',()=>{
+      if(!activeWorkspace)return;
+      if(window.location?.hash==='#services'&&$('shop-panel').hidden)shopOpen();
+      else if(window.location?.hash!=='#services'&&!$('shop-panel').hidden){
+        if(busy||intakeBusy)window.history?.pushState(null,'','#services');else shopExit();
+      }
+    });
     const catalogButton=$(onlyCity?'admin-service-tariffs':'participant-module-service-market');
     const ordersButton=$(onlyCity?'admin-service-finance':'participant-module-finance');
     catalogButton?.addEventListener('click',()=>shopOpen());ordersButton?.addEventListener('click',()=>shopOpen('orders'));
@@ -1490,7 +1547,7 @@
     $('shop-order-filter').addEventListener('change',()=>{if(!busy){shopOffset=0;shopLoadOrders();}});
     $('shop-prev').addEventListener('click',()=>{if(!busy&&shopOffset>0){shopOffset-=50;shopLoadOrders();}});
     $('shop-next').addEventListener('click',()=>{if(!busy&&shopOrderData&&shopOffset+50<Number(shopOrderData.total)){shopOffset+=50;shopLoadOrders();}});
-    $('event-open-shop')?.addEventListener('click',()=>{if(!busy&&eventMode()==='paid_ad'){closeDraft();closeDialog('read-panel');shopOpen('catalog');}});
+    $('event-open-shop')?.addEventListener('click',()=>{if(!busy&&eventMode()==='paid_ad'){closeDraft();closeDialog('read-panel');shopOpen('catalog','advertising');}});
   }
 
   // Ticketing intake: only a request; the real seance and visual editors stay internal.
@@ -1643,7 +1700,7 @@
     $('nav-sale').addEventListener('click',()=>saleOpen());$('sale-new').addEventListener('click',()=>saleOpenForm());
     $('route-free').addEventListener('click',()=>{closeDialog('new-event-route');openDialog('read-panel');openDraft();$('event-mode').value='free';updateEventMode();});
     $('route-va').addEventListener('click',()=>{closeDialog('new-event-route');closeDialog('read-panel');saleOpen(true);});
-    $('route-ad').addEventListener('click',()=>{closeDialog('new-event-route');closeDialog('read-panel');shopOpen();});
+    $('route-ad').addEventListener('click',()=>{closeDialog('new-event-route');closeDialog('read-panel');shopOpen('catalog','advertising');});
     $('event-open-sale')?.addEventListener('click',()=>{if(!busy&&eventMode()==='va_sale'){closeDraft();closeDialog('read-panel');saleOpen(true);}});
     $('sale-refresh').addEventListener('click',()=>saleLoad());$('sale-filter').addEventListener('change',()=>{if(!busy){saleOffset=0;saleLoad();}});
     $('sale-prev').addEventListener('click',()=>{if(!busy&&saleOffset>=30){saleOffset-=30;saleLoad();}});

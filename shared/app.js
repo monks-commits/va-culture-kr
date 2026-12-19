@@ -28,9 +28,33 @@
 
   const media=x=>{
     const poster=window.VA_PUBLIC?.safeURL(x.posterUrl);
-    return '<div class="event-media '+e(x.color||'')+'">'+(poster?'<img loading="lazy" referrerpolicy="no-referrer" src="'+e(poster)+'" alt="Афіша: '+e(x.title)+'">':x.img?'<img loading="lazy" src="'+root+'assets/'+e(x.img)+'" alt="Архівна афіша: '+e(x.title)+'">':'<span class="media-title">'+e(x.title)+'</span>')+'</div>';
+    return '<div class="event-media '+e(x.color||'')+'"'+(x.free&&x.posterRevision?' data-event-poster="'+e(x.id)+'" data-poster-revision="'+e(x.posterRevision)+'" data-poster-title="'+e(x.title)+'"':'')+'>'+(poster?'<img loading="lazy" referrerpolicy="no-referrer" src="'+e(poster)+'" alt="Афіша: '+e(x.title)+'">':x.img?'<img loading="lazy" src="'+root+'assets/'+e(x.img)+'" alt="Архівна афіша: '+e(x.title)+'">':'<span class="media-title">'+e(x.title)+'</span>')+'</div>';
   };
   const card=x=>'<article class="event-card"><a href="'+eventURL(x)+'" aria-label="'+e(x.title)+'">'+media(x)+'</a><div class="event-body"><p class="date-line">'+e(dateLabel(x.date))+' · '+e(x.time)+'</p><h3><a href="'+eventURL(x)+'">'+e(x.title)+'</a></h3><p class="meta">'+e(venue(x.venue).name)+'</p><p class="meta">'+e(x.district)+' · '+e(x.type)+'</p><div class="event-bottom"><span class="pill '+(x.free?'free':'')+'">'+(x.free?'Безоплатно':(x.participation.kind==='external'?'Умови участі':'Квитки'))+'</span><a href="'+eventURL(x)+'">Детальніше →</a></div><div class="card-action">'+actionMarkup(x)+'</div></div></article>';
+  // Native free-event poster is fetched only for visible cards. Keep title fallback on any error.
+  const queue=[],seen=new WeakSet(),cache=new Map();let downloading=0;
+  function pumpPosters(){
+    while(downloading<2&&queue.length){
+      const node=queue.shift();if(!node.isConnected)continue;
+      downloading++;
+      const session=node.dataset.eventPoster,revision=node.dataset.posterRevision,key=session+':'+revision;
+      let request=cache.get(key);
+      if(!request){request=window.VA_PUBLIC.eventPoster(session,revision).catch(()=>null);cache.set(key,request);if(cache.size>4)cache.delete(cache.keys().next().value);}
+      request.then(src=>{if(!src||!node.isConnected)return;const img=document.createElement('img');img.alt='Афіша: '+node.dataset.posterTitle;img.onload=()=>{if(node.isConnected)node.replaceChildren(img);};img.src=src;}).finally(()=>{downloading--;pumpPosters();});
+    }
+  }
+  function scanPosters(){
+    for(const node of document.querySelectorAll('[data-event-poster]')){
+      if(seen.has(node))continue;seen.add(node);
+      if(posterObserver)posterObserver.observe(node);else{queue.push(node);pumpPosters();}
+    }
+  }
+  const posterObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+    for(const item of entries)if(item.isIntersecting){posterObserver.unobserve(item.target);queue.push(item.target);}pumpPosters();
+  },{rootMargin:'100px'}):null;
+  if(typeof MutationObserver==='function'&&window.VA_PUBLIC?.eventPoster){
+    new MutationObserver(scanPosters).observe(document.body,{childList:true,subtree:true});
+  }
   const sort=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
   const nav=[['home','Головна',root+'index.html'],['afisha','Афіша',href('afisha')],['directions','Каталог учасників',href('directions')],['weekend','Вихідні на районі',href('weekend')],['routes','Маршрут',href('routes')],['venues','Майданчики',href('venues')]];
   el('site-header').innerHTML=(isLive?'<div class="demo-bar">Пілотний запуск · підтверджені публікації учасників</div>':'<div class="demo-bar">Демонстраційний режим · приклади, не чинна афіша</div>')+'<header class="site-header"><div class="wrap header-inner"><a class="brand" href="'+root+'index.html"><span class="mark">VA</span><span>Культурний простір<br>Кривого Рогу</span></a><nav class="nav" aria-label="Основне меню">'+nav.map(([id,label,url])=>'<a '+(id===page||(id==='directions'&&page==='participant')||(id==='venues'&&['venue','venue-type'].includes(page))?'aria-current="page" ':'')+'href="'+url+'">'+label+'</a>').join('')+'<a href="'+V.links.club+'">Клуб</a></nav><a class="action" href="'+root+'pilot/participant.html'+'">Для учасників</a></div></header>';

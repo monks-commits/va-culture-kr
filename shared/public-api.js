@@ -21,7 +21,7 @@
     try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
   };
   async function rpc(name,args){
-    if(!['site_directory','site_events'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['site_directory','site_events','site_event_poster'].includes(name))throw Error('NOT_ALLOWED');
     const c=config(),headers={'apikey':c.key,'Content-Type':'application/json','Content-Profile':SCHEMA,'Accept-Profile':SCHEMA};
     if(c.jwt)headers.Authorization='Bearer '+c.key;
     const r=await fetch(ORIGIN+'/rest/v1/rpc/'+name,{
@@ -152,7 +152,7 @@
         const d=new Date(x.starts_at),url=safeURL(x.action_url);
         return {id:x.session_id,eventId:x.event_id,title:x.title,venue:x.venue_id,venueName:x.venue_name,venueType:x.venue_type,
           organizer:x.organizer_id,organizerName:x.organizer_name,district:x.district_name,type:x.genre,date:dateOf(d),time:timeOf(d),
-          startsAt:d.toISOString(),duration:x.duration_minutes,free:['open_entry','va_registration'].includes(x.participation_kind),
+          startsAt:d.toISOString(),duration:x.duration_minutes,posterRevision:x.poster_available===true&&uuid(x.revision_id)?x.revision_id:null,free:['open_entry','va_registration'].includes(x.participation_kind),
           desc:x.description,age:x.age_rating,participation:{kind:x.participation_kind,verified:!!url,url}};
       }).filter(x=>x.participation.kind==='open_entry'||x.participation.verified);
     if(session&&!ticketRequested)return native;
@@ -169,11 +169,18 @@
       native.mirrorUnavailable=true;return native;
     }
   }
+  async function eventPoster(session,revision){
+    if(!uuid(session)||!uuid(revision))return null;
+    const rows=await rpc('site_event_poster',{p_city:'kr',p_session:session,p_revision:revision});
+    const row=rows[0];
+    if(!row||!['image/png','image/jpeg'].includes(row.mime)||typeof row.base64!=='string'||row.base64.length>1398104||!/^[A-Za-z0-9+/]+={0,2}$/.test(row.base64))return null;
+    return 'data:'+row.mime+';base64,'+row.base64;
+  }
   async function load(){
     const now=new Date(),vs=await venues(),es=await events({now,publicVenues:vs}),V=base(now);
     const ids=new Set(vs.map(v=>v.id));
     V.venues=vs;V.events=es.filter(e=>ids.has(e.venue));V.mirrorUnavailable=!!es.mirrorUnavailable;return V;
   }
   const errorText=e=>e?.message==='NO_CONFIG'?'Технічне підключення сайту ще не налаштовано.':e?.message==='TOO_MANY_RESULTS'?'Забагато результатів. Звузьте пошук.':'Не вдалося завантажити дані. Спробуйте оновити сторінку пізніше.';
-  window.VA_PUBLIC=Object.freeze({base,orgs,venues,events,load,uuid,safeURL,errorText,livePoster});
+  window.VA_PUBLIC=Object.freeze({base,orgs,venues,events,load,uuid,safeURL,errorText,livePoster,eventPoster});
 })();

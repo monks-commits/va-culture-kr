@@ -5,23 +5,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://lyvdrqilglqwkmajmbai.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src https://lyvdrqilglqwkmajmbai.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
 <meta name="theme-color" content="#111c2b">
 <title>Кабінет адміністратора — VA Культурний простір</title>
 <link rel="stylesheet" href="../shared/styles.css?v=011">
 <link rel="stylesheet" href="pilot.css?v=022">
 <link rel="stylesheet" href="admin.css?v=025">
 <script defer src="config.js"></script>
-<script defer src="pilot.js?v=031"></script>
+<script defer src="pilot.js?v=032"></script>
 <link rel="stylesheet" href="profile.css?v=027">
 <link rel="stylesheet" href="event-terms.css?v=028">
-<link rel="stylesheet" href="service-shop.css?v=031">
+<link rel="stylesheet" href="service-shop.css?v=032">
 </head>
 <body data-entry="city" data-cabinet="login">
 <div id="cabinet-bar" hidden>VA · Кабінет адміністратора</div>
 <main class="wrap pilot admin-console">
 <header class="page-head admin-header" id="cabinet-header">
-<div><div class="admin-brand">VA · Культурний простір Кривого Рогу <span class="admin-version">0.31</span></div><h1 id="cabinet-title">Кабінет адміністратора</h1><p id="cabinet-description">Управління заявками, учасниками та подіями Кривого Рогу.</p></div>
+<div><div class="admin-brand">VA · Культурний простір Кривого Рогу <span class="admin-version">0.32</span></div><h1 id="cabinet-title">Кабінет адміністратора</h1><p id="cabinet-description">Управління заявками, учасниками та подіями Кривого Рогу.</p></div>
 <a class="admin-site-link" href="../index.html" target="_blank" rel="noopener noreferrer">Відкрити сайт ↗</a>
 </header>
 <div class="workspace-panel" id="config-panel" role="status">
@@ -151,11 +151,11 @@
 <div id="sale-list"></div>
 <div class="hero-actions"><button id="sale-prev" type="button" class="action secondary">Попередні</button><button id="sale-next" type="button" class="action secondary">Наступні</button><span id="sale-page" class="meta"></span></div>
 </section>
-<section id="shop-panel" class="section" hidden>
-<div class="section-head"><h2>Послуги VA</h2><button id="shop-refresh" class="action secondary" type="button">Оновити</button></div>
+<section id="shop-panel" class="section shop-page" hidden>
+<div class="section-head"><button id="shop-back-cabinet" class="action secondary" type="button">← До кабінету</button><h2>Послуги VA</h2><button id="shop-refresh" class="action secondary" type="button">Оновити</button></div>
 <div class="hero-actions shop-tabs"><button id="shop-catalog-tab" class="action" type="button">Каталог послуг</button><button id="shop-orders-tab" class="action secondary" type="button">Замовлення</button></div>
 <p id="shop-message" class="operation-status" role="status" aria-live="polite"></p>
-<div id="shop-catalog-view">
+<div id="shop-catalog-view"><p id="shop-ad-context" class="shop-ad-context" hidden>Платна подія · продаж квитків поза VA. Оберіть рекламну послугу в колонці «Платно — виконує VA». Безоплатне розміщення застосовується лише до безоплатних подій.</p>
 <div id="shop-admin-settings" class="shop-box" hidden>
 <label class="check"><input type="checkbox" id="shop-prepare-enabled"><span>Дозволити учасникам оформлювати попередні замовлення (без онлайн-оплати)</span></label>
 <p class="meta">Оплата, надсилання рахунків та підключення оплачених послуг ще не активовані.</p>
@@ -178,9 +178,11 @@
 <label class="check"><input id="shop-tariff-active" type="checkbox"><span>Показувати цей тариф учасникам</span></label>
 <div class="hero-actions"><button type="submit" class="action">Зберегти тариф</button><button id="shop-tariff-cancel" type="button" class="action secondary">Скасувати</button></div>
 </form>
-<h3>Безоплатні можливості</h3><div id="shop-free-list"></div>
-<h3>Послуги VA — виконує VA</h3><div id="shop-paid-list"></div>
-<h3>Самостійні інструменти VA</h3><p class="meta">Тарифи за період користування. Підключення модулів та онлайн-оплата поки недоступні.</p><div id="shop-module-list"></div>
+<div class="shop-columns">
+<section class="shop-column" id="shop-free-column"><h3>Безоплатно</h3><p class="meta">Базові можливості для учасників</p><div id="shop-free-list"></div></section>
+<section class="shop-column" id="shop-paid-column"><h3>Платно — виконує VA</h3><p class="meta">Реклама, розміщення та роботи на замовлення</p><div id="shop-paid-list"></div></section>
+<section class="shop-column" id="shop-module-column"><h3>Платно — самостійно</h3><p class="meta">Інструменти VA та тарифи користування. Підключення модулів поки недоступне.</p><div id="shop-module-list"></div></section>
+</div>
 <div class="shop-box"><div class="section-head"><h3>Програма лояльності</h3><button id="shop-new-discount" type="button" class="action" hidden>+ Додати правило</button></div>
 <p class="meta">Знижка від повної суми поточного замовлення застосовується лише до визначених послуг. Для кожної позиції діє найбільша доступна знижка, без складання.</p>
 <div id="shop-discount-list"></div>
@@ -304,8 +306,11 @@
 <div class="field"><label for="title">Назва події</label><input id="title" required minlength="3" maxlength="200" placeholder="[ПІЛОТ] Тестова подія"></div>
 <div class="form-grid"><div class="field"><label for="genre">Жанр</label><input id="genre" required maxlength="80" placeholder="Виставка"></div><div class="field"><label for="age">Вікова позначка (необов’язково)</label><input id="age" maxlength="40"></div></div>
 <div class="field"><label for="description">Опис</label><textarea id="description" required maxlength="10000" rows="4"></textarea></div>
+<div id="event-poster-fields" class="shop-box" hidden>
+<div class="field"><label for="event-poster">Афіша події (необов’язково)</label><input type="file" id="event-poster" accept="image/png,image/jpeg"><p class="meta">PNG або JPEG, до 1 МБ. Після модерації та відкриття показу афіша з’явиться на сайті.</p></div>
+<p id="event-poster-state" class="meta"></p><button id="event-poster-preview" class="action secondary" type="button" hidden>Переглянути збережену афішу</button><label id="event-poster-remove-wrap" class="check" hidden><input id="event-poster-remove" type="checkbox"><span>Видалити збережену афішу з цієї версії</span></label><div id="event-poster-preview-area"></div></div>
 <div class="field"><label for="marketing">Рекламні матеріали</label><select id="marketing"><option value="standard">Стандартне розміщення</option><option value="additional_content">Запит на додатковий контент</option></select></div>
-<p class="meta">Афіші та відео поки не завантажуються. Час сеансів — за Києвом; пристрій має використовувати часовий пояс України.</p>
+<p class="meta">Час сеансів — за Києвом; пристрій має використовувати часовий пояс України.</p>
 <div class="section-head"><h3>Сеанси</h3><button id="add-session" type="button" class="link-button">+ Додати сеанс</button></div>
 <div id="sessions"></div>
 <p id="draft-message" role="status"></p>
@@ -315,7 +320,7 @@
 <h3>Події та версії</h3>
 <div id="revision-list"></div>
 <div id="review-panel" hidden class="draft-form"><h3>Рішення модератора</h3><p id="review-title"></p>
-<div id="event-review-terms"></div>
+<div id="event-review-terms"></div><div id="event-review-poster"></div>
 <div id="event-review-confirmation" hidden>
 <div class="field" id="event-contract-field" hidden><label id="event-contract-label" for="event-contract-ref">Номер / реквізити укладеного договору *</label><input id="event-contract-ref" maxlength="200" autocomplete="off"></div>
 <label class="check event-declaration"><input type="checkbox" id="event-review-confirm"><span id="event-review-check-label">Підтверджую, що перевірив умови та організатора.</span></label>
