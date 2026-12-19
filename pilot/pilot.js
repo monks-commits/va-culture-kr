@@ -3,6 +3,15 @@
   const $=id=>document.getElementById(id);
   const entry=document.body.dataset.entry;
   const onlyCity=entry==='city',onlyParticipant=entry==='participant';
+  // The city overview is an optional UI enhancement. Participant and old city
+  // markup keep their original behavior; no permissions are added here.
+  const cityOverview=onlyCity&&!!$('admin-count-org');
+  function cityMetric(id,value,note){
+    if(!cityOverview)return;
+    const valid=value!==null&&value!==''&&Number.isSafeInteger(Number(value))&&Number(value)>=0;
+    msg('admin-count-'+id,valid?String(value):'—');
+    msg('admin-'+id+'-note',note);
+  }
   const entryTitle=onlyCity?'Кабінет адміністратора':'Кабінет учасника';
   const entryDescription=onlyCity?'Управління заявками, учасниками та подіями Кривого Рогу.':'Увійдіть або подайте заявку на реєстрацію.';
   const EXPECTED_ORIGIN='https://lyvdrqilglqwkmajmbai.supabase.co';
@@ -86,7 +95,7 @@
     return 'Не вдалося отримати відповідь. Перевірте підключення до Інтернету та налаштування проєкту.';
   }
   function setCabinetHeading(title,description,kind){
-    msg('cabinet-title',title);msg('cabinet-description',description);
+    msg('cabinet-title',cityOverview&&kind==='city'?'VA · '+title:title);msg('cabinet-description',description);
     msg('cabinet-bar',kind==='city'?'VA · Міське управління':kind==='participant'?'VA · Кабінет учасника':'VA · '+entryTitle);
     document.body.dataset.cabinet=kind;
     document.title=title+' — VA Культурний простір';
@@ -113,6 +122,7 @@
     flip('read-panel',true);flip('editor-panel',writableOrgs().length>0);flip('catalog-panel',isModerator());
     flip('nav-events',true);flip('nav-catalog',isModerator());flip('nav-new-event',writableOrgs().length>0);$('nav-new-event').disabled=true;
     if(isAdmin()){
+      if(cityOverview){flip('admin-queue-cards',true);flip('admin-org-card',true);}
       flip('admin-directory-panel',true);flip('intake-panel',true);
       flip('nav-intake',true);flip('nav-directory',true);flip('nav-new-organization',true);$('nav-new-organization').disabled=true;
     }
@@ -190,6 +200,10 @@
     try{return new Intl.DateTimeFormat('uk-UA',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Kyiv'}).format(new Date(value));}catch{return 'Невірний час';}
   };
   function resetWorkspace(){
+    if(cityOverview){
+      flip('admin-queue-cards',false);flip('admin-org-card',false);
+      cityMetric('org',null,'У довіднику міста');cityMetric('venues',null,'Доступні для подій');
+    }
     rights=null;options=null;selectedDraft=null;selectedReview=null;busy=false;resetDirectory();
     flip('draft-form',false);flip('editor-panel',false);flip('review-panel',false);flip('catalog-panel',false);
     $('draft-form').reset();$('review-note').value='';$('sessions').replaceChildren();$('catalog-list').replaceChildren();
@@ -317,7 +331,7 @@
   }
   async function loadWorkspace(success=''){
     if(busy||!rights)return;
-    const g=generation;$('load-revisions').disabled=true;$('refresh-context').disabled=true;msg('read-message','Завантаження…');
+    const g=generation;if(cityOverview)cityMetric('venues',null,'Оновлення…');$('load-revisions').disabled=true;$('refresh-context').disabled=true;msg('read-message','Завантаження…');
     try{
       const opt=await rpc('workspace_options',{p_city:'kr'});if(g!==generation)return;
       let data=[],offset=0,more=false;
@@ -333,10 +347,11 @@
       data=data.slice(0,50);
       if(!opt||!Array.isArray(opt.venues)||!Array.isArray(opt.districts))throw Error('BAD_RESPONSE');
       options=opt;
+      if(cityOverview)cityMetric('venues',opt.venues.length,'Доступні для подій');
       $('new-event').disabled=!options.venues.length;$('nav-new-event').disabled=$('new-event').disabled;
       renderRevisions(data);
       msg('read-message',(typeof success==='string'&&success?success+' ':'')+(data.length?'Записів: '+data.length+(more?' (перегляд обмежено першими результатами).':'.'):(more?'У завантаженій частині списку подій цього учасника немає.':'Доступних подій поки немає.'))+(!options.venues.length?' Активних майданчиків поки немає.':''));
-    }catch(err){if(g===generation){options=null;closeDraft();closeReview();$('revision-list').replaceChildren();$('new-event').disabled=true;$('nav-new-event').disabled=true;msg('read-message',safeError(err,'rpc'));}}
+    }catch(err){if(g===generation){if(cityOverview)cityMetric('venues',null,'Не вдалося завантажити');options=null;closeDraft();closeReview();$('revision-list').replaceChildren();$('new-event').disabled=true;$('nav-new-event').disabled=true;msg('read-message',safeError(err,'rpc'));}}
     finally{if(g===generation){$('load-revisions').disabled=false;$('refresh-context').disabled=false;}}
   }
   $('new-event').addEventListener('click',()=>openDraft());
@@ -465,15 +480,15 @@
   }
   async function loadDirectory(success=''){
     if(busy||!isAdmin())return;
-    const g=generation;$('directory-refresh').disabled=true;$('organization-new').disabled=true;$('nav-new-organization').disabled=true;msg('directory-message','Завантаження учасників…');
+    const g=generation;if(cityOverview)cityMetric('org',null,'Оновлення…');$('directory-refresh').disabled=true;$('organization-new').disabled=true;$('nav-new-organization').disabled=true;msg('directory-message','Завантаження учасників…');
     try{
       const data=await rpc('admin_directory',{p_city:'kr',p_limit:100,p_offset:directoryOffset});
       if(g!==generation)return;
       if(!data||!Array.isArray(data.organizations)||!Array.isArray(data.types)||!Array.isArray(data.districts)||!Array.isArray(data.venue_types))throw Error('BAD_RESPONSE');
-      directory=data;renderDirectory();$('organization-new').disabled=false;$('nav-new-organization').disabled=false;
+      directory=data;renderDirectory();if(cityOverview)cityMetric('org',data.total??null,'У довіднику міста');$('organization-new').disabled=false;$('nav-new-organization').disabled=false;
       $('directory-prev').disabled=directoryOffset===0;$('directory-next').disabled=directoryOffset+data.organizations.length>=Number(data.total);
       msg('directory-message',(typeof success==='string'&&success?success+' ':'')+'Організацій: '+data.total+'.');
-    }catch(err){if(g===generation){directory=null;$('directory-list').replaceChildren();closeDirectoryForms();msg('directory-message','Довідник недоступний. Перевірте міграції 005–007. '+safeError(err,'rpc'));}}
+    }catch(err){if(g===generation){if(cityOverview)cityMetric('org',null,'Не вдалося завантажити');directory=null;$('directory-list').replaceChildren();closeDirectoryForms();msg('directory-message','Довідник недоступний. Перевірте міграції 005–007. '+safeError(err,'rpc'));}}
     finally{if(g===generation)$('directory-refresh').disabled=false;}
   }
   $('directory-refresh').addEventListener('click',loadDirectory);
@@ -837,6 +852,7 @@
     $('nav-catalog').addEventListener('click',()=>{if(isModerator()&&!busy&&!intakeBusy){openDialog('catalog-panel');$('catalog').click();}});
   }
   setupCabinetDialogs();
+  if(cityOverview)$('admin-open-applications').addEventListener('click',()=>chooseIntakeStage('pending'));
   try{
     if(!onlyCity&&!onlyParticipant)throw Error('BAD_ENTRY');
     const c=window.VA_CULTURE_CONFIG;

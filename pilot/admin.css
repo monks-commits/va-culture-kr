@@ -1,0 +1,122 @@
+/* VA Culture KR — independent city administration console.
+   Applied only from pilot/admin.html. All participant/public styles stay unchanged. */
+body[data-entry="city"]{
+  color-scheme:dark;
+  --paper:#111c2b;--card:#192a3e;--bg:#142335;--ink:#edf3fa;--muted:#b0c2d4;
+  --accent:#8ec4f6;--line:#385069;--green:#79d6a2;--serif:system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:var(--paper);color:var(--ink);min-height:100vh;
+}
+body[data-entry="city"] .admin-console{
+  --modal-bg:#192a3e;
+  width:min(1180px,calc(100% - 48px));max-width:none;margin:0 auto;padding:32px 0 48px;
+}
+body[data-entry="city"] .pilot .admin-header{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  margin:0 0 24px;padding:0;border:0;
+}
+body[data-entry="city"] .admin-header h1{
+  font-family:var(--serif);font-weight:700;letter-spacing:-.025em;font-size:clamp(1.55rem,3.4vw,2.35rem);line-height:1.2;margin:10px 0 8px;
+}
+body[data-entry="city"] .admin-header p{font-size:14px;max-width:700px;color:var(--muted)}
+body[data-entry="city"] .admin-brand{font-size:13px;font-weight:650;color:#a7c5e3;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+body[data-entry="city"] .admin-version{font-size:12px;font-weight:500;color:#a2b4c6}
+body[data-entry="city"] .admin-site-link{font-size:14px;color:var(--accent);text-decoration:underline;text-underline-offset:3px;margin:5px 0}
+body[data-entry="city"] .pilot h2{font-family:var(--serif);font-weight:650;letter-spacing:-.015em;font-size:1.35rem}
+body[data-entry="city"] .pilot #login-panel{max-width:470px;padding:24px;margin:0 auto 24px}
+body[data-entry="city"] .pilot #config-panel{max-width:620px;margin:0 auto}
+body[data-entry="city"] .pilot #login-panel .login-note{margin:0 0 20px}
+body[data-entry="city"] .pilot #login-panel .hero-actions{margin:16px 0 0}
+body[data-entry="city"] .pilot #sign-in{width:100%}
+body[data-entry="city"] .admin-security{margin:18px 0 0;color:var(--muted);font-size:13px}
+body[data-entry="city"] .admin-security summary{cursor:pointer}
+body[data-entry="city"] .admin-security p{margin:10px 0 0}
+body[data-entry="city"] .pilot #session-panel{border:0;border-radius:0;background:transparent;padding:0;margin:0}
+body[data-entry="city"] .pilot .account-bar{align-items:center;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:14px 18px}
+body[data-entry="city"] .account-bar .account-email{font-size:15px;margin:2px 0}
+body[data-entry="city"] .account-bar #context-message{font-size:12px;color:#b9d7ca}
+body[data-entry="city"] .workspace-switch{max-width:420px;margin:16px 0}
+body[data-entry="city"] .pilot .cabinet-dashboard{margin:18px 0 0;padding:0;border:0}
+body[data-entry="city"] .admin-commandbar{
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+  padding:10px;border:1px solid var(--line);border-radius:9px;background:#142235;margin-bottom:18px;
+}
+body[data-entry="city"] .admin-intake-nav,body[data-entry="city"] .admin-queue-cards{display:contents}
+body[data-entry="city"] .admin-tab{
+  min-height:43px;padding:9px 14px;background:#233c55;border:1px solid #3b5874;border-radius:5px;
+  color:var(--ink);font-size:14px;font-weight:600;line-height:1.25;text-align:center;white-space:normal;
+}
+body[data-entry="city"] .admin-tab:hover,body[data-entry="city"] .admin-tab:focus-visible{background:#345673;border-color:#8ab9e5}
+body[data-entry="city"] #admin-open-applications{background:#e7c78c;border-color:#e7c78c;color:#1b2937}
+body[data-entry="city"] #admin-open-applications:hover{background:#f2d69e}
+body[data-entry="city"] .admin-overview{background:linear-gradient(135deg,#1a2c42,#192a3e);border:1px solid var(--line);border-radius:9px;padding:22px}
+body[data-entry="city"] .admin-overview h2{margin:0 0 16px}
+body[data-entry="city"] .admin-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+body[data-entry="city"] .admin-metric,
+body[data-entry="city"] .pilot .queue-action.admin-metric{
+  display:flex;flex-direction:column;gap:6px;align-items:flex-start;justify-content:flex-start;min-width:0;
+  min-height:135px;text-align:left;padding:15px 16px;background:#142335;border:1px solid #40566d;border-radius:7px;color:var(--ink);
+}
+body[data-entry="city"] .admin-metric strong{font-size:15px;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+body[data-entry="city"] .admin-metric small{font-size:12px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
+body[data-entry="city"] .admin-stat-value,
+body[data-entry="city"] .pilot .admin-metric .queue-count{
+  display:block;min-width:0;min-height:0;padding:0;margin:0 0 3px;background:transparent;
+  color:#edcf97;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1;
+}
+body[data-entry="city"] .pilot .queue-action.admin-metric[data-count-state=waiting]{border-color:#b78d4a;background:#2b2c26}
+body[data-entry="city"] .pilot .queue-action.admin-metric[data-count-state=waiting] .queue-count{color:#ffda91;background:transparent}
+body[data-entry="city"] .pilot .queue-action.admin-metric[data-count-state=empty]{border-color:#3e6e5a;background:#152f2c}
+body[data-entry="city"] .pilot .queue-action.admin-metric[data-count-state=empty] .queue-count{color:#81dcaa;background:transparent}
+body[data-entry="city"] .pilot .queue-action.admin-metric:hover{outline:2px solid #8ab9e5;outline-offset:2px}
+body[data-entry="city"] .admin-overview-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+body[data-entry="city"] .admin-overview-actions:has(>button[hidden]:only-child){display:none}
+body[data-entry="city"] .admin-overview-actions:has(>button[hidden]+button[hidden]){display:none}
+body[data-entry="city"] .pilot .action{
+  border-color:#3878b5;background:#2767a6;color:#fff;min-height:42px;border-radius:5px;font-weight:600
+}
+body[data-entry="city"] .pilot .action:hover{background:#327dbf;color:#fff;border-color:#83b6e3}
+body[data-entry="city"] .pilot .action.secondary{background:#20364d;color:#e7f0fb;border-color:#49617a}
+body[data-entry="city"] .pilot .action.secondary:hover{background:#2b4964;color:#fff;border-color:#83b6e3}
+body[data-entry="city"] .pilot .link-button{color:#9acbf8}
+body[data-entry="city"] button:focus-visible,body[data-entry="city"] a:focus-visible,body[data-entry="city"] input:focus-visible,body[data-entry="city"] select:focus-visible,body[data-entry="city"] textarea:focus-visible{outline:3px solid #edcf97;outline-offset:2px}
+body[data-entry="city"] .pilot .workspace-panel input:not([type=checkbox]),
+body[data-entry="city"] .pilot .workspace-panel select,
+body[data-entry="city"] .pilot .workspace-panel textarea,
+body[data-entry="city"] .pilot .modal-body form input:not([type=checkbox]),
+body[data-entry="city"] .pilot .modal-body form textarea,
+body[data-entry="city"] .pilot .modal-body .intake-card textarea{
+  background:#0f1d2c;color:var(--ink);border:1px solid #526b84;border-radius:5px;font:inherit;min-width:0;
+}
+body[data-entry="city"] .pilot input::placeholder,body[data-entry="city"] .pilot textarea::placeholder{color:#a3b5c7;opacity:1}
+body[data-entry="city"] .pilot input[type=checkbox]{accent-color:#76b7ed}
+body[data-entry="city"] .pilot .check,body[data-entry="city"] .pilot .directory-types label{color:var(--ink)}
+body[data-entry="city"] .pilot .cabinet-modal{box-shadow:0 18px 70px #0008}
+body[data-entry="city"] .pilot .cabinet-modal::backdrop{background:#070e19c4}
+body[data-entry="city"] .pilot .modal-head{background:#1b3047}
+body[data-entry="city"] .pilot .modal-head .modal-title{color:var(--ink)}
+body[data-entry="city"] .pilot .operation-status{background:#243c55;color:#e4effb}
+body[data-entry="city"] .pilot #intake-list article,body[data-entry="city"] .pilot #intake-invites article,
+body[data-entry="city"] .pilot #directory-list article,body[data-entry="city"] .pilot #revision-list article,
+body[data-entry="city"] .pilot #catalog-list article{background:#142335}
+body[data-entry="city"] .pilot .intake-expander summary{background:#233c55;color:#d2e9ff;border-color:#48647e}
+body[data-entry="city"] .pilot .intake-warning{background:#42321e;color:#ffdfa4}
+body[data-entry="city"] .pilot .intake-success,body[data-entry="city"] .pilot #intake-link-result{background:#15382c;color:#c5f4d6}
+body[data-entry="city"] .pilot .review-banner{background:#3a3026;color:#f3d4a4;border-left-color:#d6a765}
+body[data-entry="city"] .pilot .review-banner.approved{background:#15382c;color:#c5f4d6;border-color:#79d6a2}
+body[data-entry="city"] .pilot .recovery-panel{background:#252d3a;border-color:#6a5b48}
+body[data-entry="city"] .pilot .notice{background:#192a3e}
+body[data-entry="city"] .pilot .flight-deck{background:#101c2a}
+@media(max-width:760px){
+  body[data-entry="city"] .admin-console{width:calc(100% - 28px);padding:20px 0 30px}
+  body[data-entry="city"] .pilot .admin-header{gap:10px;margin-bottom:18px}
+  body[data-entry="city"] .pilot .account-bar{padding:12px}
+  body[data-entry="city"] .admin-commandbar{gap:6px;padding:8px}
+  body[data-entry="city"] .admin-tab{flex:1 1 42%;padding:10px;font-size:13px}
+  body[data-entry="city"] .admin-overview{padding:15px}
+  body[data-entry="city"] .admin-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  body[data-entry="city"] .admin-metric,body[data-entry="city"] .pilot .queue-action.admin-metric{min-height:127px;padding:12px}
+}
+@media(max-width:350px){
+  body[data-entry="city"] .admin-metrics{grid-template-columns:1fr}
+  body[data-entry="city"] .admin-tab{flex:1 1 100%}
+}
