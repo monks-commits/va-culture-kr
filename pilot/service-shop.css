@@ -1,0 +1,19 @@
+.pilot .shop-box,.pilot .shop-card{border:1px solid var(--line);border-radius:6px;padding:14px;margin:10px 0;background:var(--bg);overflow-wrap:anywhere}
+.pilot .shop-card>summary{font-weight:650;cursor:pointer;padding:4px 0}
+.pilot .shop-card h3,.pilot .shop-box h3{margin:0 0 8px}
+.pilot .shop-card p{margin:5px 0}
+.pilot .shop-tariff{border-top:1px solid var(--line);padding:10px 0}
+.pilot .shop-tariff:first-child{border-top:0}
+.pilot .shop-tariff .check{display:flex;align-items:flex-start;gap:10px;line-height:1.35}
+.pilot .shop-tariff input[type=checkbox]{width:19px;height:19px;flex:none;accent-color:var(--accent)}
+.pilot .shop-tariff input[type=number]{max-width:120px}
+.pilot .shop-total{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:19px;padding:12px 0;border-top:1px solid var(--line)}
+.pilot .shop-line{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.pilot .shop-line>strong{white-space:nowrap}
+.pilot .shop-entry{cursor:pointer}
+body[data-entry=participant] .pilot .va-module-grid .shop-entry{min-height:105px;text-align:left;align-items:flex-start;justify-content:space-between}
+body[data-entry=city] .pilot .admin-service-planned.shop-entry{opacity:1;cursor:pointer;border-color:#5e829c}
+body[data-entry=city] .pilot .admin-service-planned.shop-entry:hover{border-color:#dbb971}
+.pilot .shop-tabs{margin-bottom:12px}
+.pilot #shop-admin-settings[hidden],.pilot #shop-catalog-view[hidden],.pilot #shop-orders-view[hidden],.pilot #shop-checkout-view[hidden],.pilot #shop-cart[hidden],.pilot #shop-service-form[hidden],.pilot #shop-tariff-form[hidden],.pilot #event-shop-route[hidden]{display:none!important}
+@media(max-width:620px){.pilot .shop-line{flex-wrap:wrap}}

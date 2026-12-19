@@ -5,6 +5,7 @@
   const onlyCity=entry==='city',onlyParticipant=entry==='participant';
   // The city overview is an optional UI enhancement. Participant and old city
   // markup keep their original behavior; no permissions are added here.
+  const shopEnabled=!!$('shop-panel');
   const eventTermsEnabled=!!$('event-mode');
   const profileEnabled=!!$('profile-panel')&&!!$('nav-profile');
   const cityOverview=onlyCity&&!!$('admin-count-org');
@@ -85,6 +86,9 @@
       if(rpc&&/\/(save_draft|submit_revision|review_revision|publish_revision|admin_set_public_visibility|admin_confirm_event_terms|admin_record_free_violation|admin_release_free_hold)$/.test(path)){
         try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_EVENT_[A-Z_]+|VA_CULTURE_ACTION_NOT_VERIFIED)$/.test(data.message))err.eventCode=data.message;}catch{}
       }
+      if(rpc&&/\/shop_[a-z0-9_]+$/.test(path)){
+        try{const data=await res.json();if(typeof data.message==='string'&&/^VA_SHOP_[A-Z_]+$/.test(data.message))err.shopCode=data.message;}catch{}
+      }
       throw err;
     }
     if(res.status===204)return null;
@@ -93,7 +97,7 @@
   }
   function rpc(name,params={}){
     if(!token||Date.now()>=expires)throw Error('EXPIRED');
-    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_record_free_violation','admin_release_free_hold'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order'].includes(name))throw Error('NOT_ALLOWED');
     return request('/rest/v1/rpc/'+name,params,token,true);
   }
   function safeError(err, phase){
@@ -216,7 +220,7 @@
       if(cityServiceRoadmap)flip('admin-services-planned',false);
       cityMetric('org',null,'У довіднику міста');cityMetric('venues',null,'Доступні для подій');
     }
-    rights=null;options=null;selectedDraft=null;selectedReview=null;busy=false;resetDirectory();resetProfile();
+    rights=null;options=null;selectedDraft=null;selectedReview=null;busy=false;resetDirectory();resetProfile();resetShop();
     flip('draft-form',false);flip('editor-panel',false);flip('review-panel',false);flip('catalog-panel',false);
     $('draft-form').reset();$('review-note').value='';$('sessions').replaceChildren();$('catalog-list').replaceChildren();
     msg('draft-message','');msg('review-message','');msg('catalog-message','');
@@ -253,6 +257,7 @@
   function safeEventURL(value){
     try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!!u.hostname&&!/\s/.test(value)?u.href:null;}catch{return null;}
   }
+  function eventNewPaidRoute(){return shopEnabled&&['paid_ad','va_sale'].includes(eventMode())&&!selectedDraft?.revision;}
   function updateEventMode(){
     if(!eventTermsEnabled)return;
     const mode=eventMode(),free=mode==='free',paid=mode==='va_sale'||mode==='paid_ad',external=mode==='paid_ad';
@@ -263,10 +268,21 @@
     $('event-price-from').required=paid;
     $('event-seller').disabled=!external;$('event-seller').required=external;
     msg('event-mode-note',free?'Безоплатне розміщення після перевірки. Обов’язковий платіж означає платну подію.':mode==='va_sale'?'Потрібен договір на продаж квитків. VA готує та підключає квитковий сеанс самостійно.':external?'Потрібен договір реклами. Продаж та розрахунки — не через VA. Оплата в касі або на вході також є платною: зазначте ціну та офіційні умови.':'');
+    if(shopEnabled){
+      const route=eventNewPaidRoute();flip('event-shop-route',route);flip('event-open-shop',route&&external);
+      if(route){
+        flip('event-paid-fields',false);flip('event-external-fields',false);
+        msg('event-mode-note',external?'Рекламні послуги обираються за прайсом VA.':'Квитковий сеанс готує VA за погодженою квотою.');
+        $('event-price-from').disabled=true;$('event-price-from').required=false;$('event-price-to').disabled=true;
+        $('event-seller').disabled=true;$('event-seller').required=false;
+        msg('event-shop-route-note',external?'Для платної події без продажу VA оберіть рекламні послуги та тариф. Ціну квитків VA не встановлює.':'Заявка на продаж VA потребує афіші, тексту й погодженої квоти. Окрему форму підключимо наступним етапом; сеанс створює тільки VA.');
+      }
+      if(!busy)$('save-draft').disabled=route;
+    }
     for(const row of $('sessions').children){
       const kind=row.querySelector('[data-field="kind"]'),url=row.querySelector('[data-field="url"]');
       kind.value=eventSessionKind();kind.disabled=true;
-      url.parentElement.hidden=!external;url.disabled=!external;url.required=external;
+      const needsUrl=external&&!eventNewPaidRoute();url.parentElement.hidden=!needsUrl;url.disabled=!needsUrl;url.required=needsUrl;
     }
   }
   function loadEventTerms(r){
@@ -281,6 +297,7 @@
     updateEventMode();
   }
   function readEventTerms(){
+    if(eventNewPaidRoute())throw Error('Оберіть відповідний шлях роботи з платною подією.');
     const mode=eventMode(),production=$('event-production').value,free=mode==='free';
     if(!eventModeNames[mode]||!eventProductionNames[production]||!$('event-organizer-confirm').checked)throw Error('Оберіть тип події та підтвердіть, що ви є фактичним організатором.');
     if(free&&!$('event-free-confirm').checked)throw Error('Підтвердьте відсутність будь-якої обов’язкової оплати.');
@@ -1195,8 +1212,287 @@
     });
   }
 
+  // Service shop is intentionally separated from existing ticketing. This stage
+  // only prepares orders; no browser or admin action can mark an order paid.
+  let shopData=null,shopOrderData=null,shopView='catalog',shopOffset=0,shopSeq=0,shopRequest=null,shopServiceEdit=null,shopTariffEdit=null,shopDiscountEdit=null,shopQuoteSnapshot=null;
+  const shopCart=new Map();
+  const shopKindNames={free:'Безоплатна можливість',work:'Платна послуга',module:'Самостійний інструмент'};
+  const shopErrors={VA_SHOP_PAID_HISTORY_UNAVAILABLE:'Накопичувальні знижки можна активувати після підключення підтверджених оплат.',VA_SHOP_INVALID:'Перевірте заповнені поля.',VA_SHOP_STALE:'Дані або тариф змінилися. Оновіть каталог і повторіть вибір.',VA_SHOP_CHECKOUT_CLOSED:'Приймання попередніх замовлень не відкрито.',VA_SHOP_LIMIT:'Досягнуто ліміт замовлень або каталогу.',VA_SHOP_ONE_TARIFF:'Оберіть один тариф для кожної послуги.',VA_SHOP_EMAIL_REQUIRED:'Потрібен підтверджений email облікового запису.'};
+  const shopOrg=()=>activeWorkspace?.kind==='participant'?activeWorkspace.record:null;
+  const shopCanWrite=()=>!!shopOrg()&&writableOrgs().some(o=>o.id===shopOrg().id);
+  const shopMoney=minor=>new Intl.NumberFormat('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(minor)/100)+' грн';
+  const shopFormatQty=n=>Number.isInteger(Number(n))&&Number(n)>=1&&Number(n)<=100?Number(n):1;
+  function shopCloseForms(){
+    if(!shopEnabled)return;
+    shopServiceEdit=null;shopTariffEdit=null;shopDiscountEdit=null;flip('shop-discount-form',false);$('shop-discount-form').reset();$('shop-discount-services').replaceChildren();flip('shop-service-form',false);flip('shop-tariff-form',false);
+    $('shop-service-form').reset();$('shop-tariff-form').reset();
+  }
+  function resetShop(){
+    if(!shopEnabled)return;
+    shopSeq++;shopData=null;shopOrderData=null;shopView='catalog';shopOffset=0;shopRequest=null;shopQuoteSnapshot=null;shopCart.clear();shopCloseForms();
+    for(const id of ['shop-free-list','shop-paid-list','shop-module-list','shop-discount-list','shop-cart-lines','shop-checkout-lines','shop-order-list'])$(id).replaceChildren();
+    for(const id of ['shop-panel','shop-cart','shop-orders-view','shop-checkout-view','shop-admin-settings','shop-order-filter-wrap'])flip(id,false);
+    flip('shop-catalog-view',true);$('shop-order-filter').value='all';
+    $('shop-refresh').disabled=false;$('shop-confirm-order').disabled=false;msg('shop-message','');
+  }
+  function shopShow(view){
+    shopView=view;flip('shop-catalog-view',view==='catalog');flip('shop-checkout-view',view==='checkout');flip('shop-orders-view',view==='orders');
+    $('shop-catalog-tab').className='action'+(view==='catalog'?'':' secondary');$('shop-orders-tab').className='action'+(view==='orders'?'':' secondary');
+  }
+  function shopOpenService(s=null){
+    if(!isAdmin()||busy||!shopData)return;
+    shopCloseForms();shopServiceEdit=s||{id:null,version:0};
+    msg('shop-service-heading',s?'Редагування послуги':'Нова послуга');
+    $('shop-service-title').value=s?.title||'';$('shop-service-kind').value=s?.kind||'work';$('shop-service-kind').disabled=!!s;
+    $('shop-service-description').value=s?.description||'';$('shop-service-visible').checked=s?.visible||false;
+    flip('shop-service-form',true);$('shop-service-title').focus();
+  }
+  function shopOpenTariff(s,t=null){
+    if(!isAdmin()||busy||!shopData||s.kind==='free')return;
+    shopCloseForms();shopTariffEdit={service:s,tariff:t};
+    msg('shop-tariff-heading',t?'Редагування тарифу':'Новий тариф');msg('shop-tariff-service',s.title);
+    $('shop-tariff-label').value=t?.label||'';$('shop-tariff-unit').value=t?.unit_label||'';
+    $('shop-tariff-terms').value=t?.terms||'';$('shop-tariff-price').value=t?String(Number(t.price_minor)/100):'';
+    $('shop-tariff-days').value=t?.duration_days==null?'':String(t.duration_days);$('shop-tariff-days').required=s.kind==='module';
+    $('shop-tariff-active').checked=t?.active||false;flip('shop-tariff-form',true);$('shop-tariff-label').focus();
+  }
+  function shopPriceMinor(value){
+    const s=String(value).trim();if(!/^[0-9]{1,7}([.][0-9]{1,2})?$/.test(s))return null;
+    const [whole,fraction='']=s.split('.'),minor=Number(whole)*100+Number((fraction+'00').slice(0,2));
+    return Number.isSafeInteger(minor)&&minor>=1&&minor<=100000000?minor:null;
+  }
+  function shopTotals(){let total=0;for(const item of shopCart.values())total+=Number(item.tariff.price_minor)*item.quantity;return total;}
+  function shopQuote(){
+    const gross=shopTotals(),rules=(shopData?.loyalty_rules||[]).filter(r=>r.active&&r.basis==='order'&&Number(r.threshold_minor)<=gross);
+    let discount=0;
+    const items=[...shopCart.values()].map(item=>{
+      const rule=rules.filter(r=>r.service_ids.includes(item.service.id)).sort((a,b)=>Number(b.percent_bp)-Number(a.percent_bp)||Number(b.threshold_minor)-Number(a.threshold_minor)||(a.id<b.id?-1:a.id>b.id?1:0))[0];
+      const line=Number(item.tariff.price_minor)*item.quantity,cut=rule?Math.floor(line*Number(rule.percent_bp)/10000):0;
+      discount+=cut;return {...item,discount_minor:cut,discount_rule_title:rule?.title,net_line_minor:line-cut};
+    });
+    return {gross,discount,total:gross-discount,items,revision:shopData?.loyalty_revision};
+  }
+  function shopDiscountBasis(){
+    const cumulative=$('shop-discount-basis').value==='paid_total';
+    $('shop-discount-active').disabled=cumulative;if(cumulative)$('shop-discount-active').checked=false;
+    msg('shop-discount-hint',cumulative?'Поки немає підтверджених оплат, накопичувальне правило можна тільки підготувати.':'Позначте потрібні послуги. Правило почне діяти після збереження, якщо ввімкнено.');
+  }
+  function shopOpenDiscount(r=null){
+    if(!isAdmin()||busy||!shopData)return;shopCloseForms();shopDiscountEdit=r||{id:null,version:0};
+    msg('shop-discount-heading',r?'Редагування правила':'Нове правило');
+    $('shop-discount-title').value=r?.title||'';$('shop-discount-basis').value=r?.basis||'order';
+    $('shop-discount-threshold').value=r?String(Number(r.threshold_minor)/100):'';
+    $('shop-discount-percent').value=r?String(Number(r.percent_bp)/100):'';
+    $('shop-discount-active').checked=r?.active||false;
+    const list=$('shop-discount-services');
+    for(const service of shopData.services.filter(s=>s.kind!=='free')){
+      const label=make('label',undefined,'check'),check=make('input');check.type='checkbox';check.value=service.id;check.checked=!!r?.service_ids.includes(service.id);
+      label.append(check,make('span',service.title+(service.kind==='module'?' · інструмент':'')));list.append(label);
+    }
+    flip('shop-discount-form',true);shopDiscountBasis();$('shop-discount-title').focus();
+  }
+  function shopRenderRules(){
+    const list=$('shop-discount-list');list.replaceChildren();flip('shop-new-discount',isAdmin());
+    const names=new Map(shopData.services.map(s=>[s.id,s.title]));
+    for(const r of shopData.loyalty_rules){
+      const row=make('article',undefined,'shop-card');
+      row.append(make('strong',r.title+' · '+String(Number(r.percent_bp)/100)+'%'),make('p',(r.basis==='paid_total'?'Накопичено від ':'Замовлення від ')+shopMoney(r.threshold_minor),'meta'),
+      make('p',r.service_ids.map(id=>names.get(id)).filter(Boolean).join(', '),'meta'));
+      if(isAdmin()){row.append(make('p',r.active?'Діє':'Неактивне','meta'),button('Редагувати правило',()=>shopOpenDiscount(r)));}
+      list.append(row);
+    }
+    if(!list.children.length)list.append(make('p','Активних правил поки немає.','meta'));
+  }
+  function shopLines(node,items){
+    node.replaceChildren();
+    if(!items.length){node.append(make('p','Послуги ще не обрано.','meta'));return;}
+    for(const item of items){
+      const row=make('div',undefined,'shop-line'),info=make('div');
+      info.append(make('strong',item.service.title),make('p',item.tariff.label+' · '+item.quantity+' × '+shopMoney(item.tariff.price_minor)+' / '+item.tariff.unit_label,'meta'));
+      if(item.tariff.terms)info.append(make('p',item.tariff.terms,'meta'));
+      if(item.discount_minor>0)info.append(make('p','Знижка: −'+shopMoney(item.discount_minor)+(item.discount_rule_title?' · '+item.discount_rule_title:''),'meta'));
+      row.append(info,make('strong',shopMoney(item.net_line_minor??Number(item.tariff.price_minor)*item.quantity)));node.append(row);
+    }
+  }
+  function shopRenderCart(){
+    if(isAdmin()||!shopData)return;
+    const q=shopQuote(),items=q.items;shopLines($('shop-cart-lines'),items);msg('shop-cart-gross',shopMoney(q.gross));msg('shop-cart-discount',shopMoney(q.discount));msg('shop-cart-total',shopMoney(q.total));
+    $('shop-checkout').disabled=!items.length||!shopCanWrite();
+    msg('shop-cart-hint',shopData.prepare_orders?'Можна оформити попереднє замовлення; онлайн-оплата ще не підключена.':'Перегляд цін доступний. Приймання замовлень ще не відкрито.');
+  }
+  function shopReconcileCart(){
+    for(const [id,item] of shopCart){
+      const s=shopData?.services.find(x=>x.id===id),t=s?.tariffs.find(x=>x.id===item.tariff.id);
+      if(!s||!t||!s.orderable||!t.active||t.version!==item.tariff.version||s.version!==item.service.version){shopCart.delete(id);shopRequest=null;}
+      else shopCart.set(id,{service:s,tariff:t,quantity:item.quantity});
+    }
+  }
+  function shopRenderCatalog(){
+    const admin=isAdmin(),free=$('shop-free-list'),paid=$('shop-paid-list'),module=$('shop-module-list');free.replaceChildren();paid.replaceChildren();module.replaceChildren();
+    for(const svc of shopData.services){
+      const node=make(svc.kind==='free'?'article':'details',undefined,'shop-card');
+      node.append(make(svc.kind==='free'?'strong':'summary',svc.title));
+      if(svc.description)node.append(make('p',svc.description,'meta'));
+      if(admin){
+        node.append(make('p',shopKindNames[svc.kind]+' · '+(svc.visible?'Показується':'Приховано'),'meta'));
+        const actions=make('div',undefined,'hero-actions');actions.append(button('Редагувати послугу',()=>shopOpenService(svc)));
+        if(svc.kind!=='free')actions.append(button('+ Додати тариф',()=>shopOpenTariff(svc),'action'));
+        node.append(actions);
+      }
+      const selections=[];
+      if(svc.kind!=='free'){
+        if(svc.kind==='module')node.append(make('p','Модуль готується. Замовлення недоступне.','meta'));
+        if(!svc.tariffs.length)node.append(make('p','Тарифи ще не налаштовані.','meta'));
+        for(const tariff of svc.tariffs){
+          const area=make('div',undefined,'shop-tariff');
+          const price=shopMoney(tariff.price_minor)+' / '+tariff.unit_label;
+          if(!admin&&svc.orderable&&tariff.active&&shopCanWrite()){
+            const label=make('label',undefined,'check'),check=make('input');check.type='checkbox';
+            const prev=shopCart.get(svc.id);check.checked=prev?.tariff.id===tariff.id;
+            label.append(check,make('span',tariff.label+' · '+price));area.append(label);
+            const qtyLabel=make('label',undefined,'field'),qty=make('input');qty.type='number';qty.min='1';qty.max='100';qty.step='1';qty.value=String(check.checked?prev.quantity:1);
+            qtyLabel.append(make('span','Кількість'),qty);qtyLabel.hidden=!check.checked;area.append(qtyLabel);
+            selections.push({check,qtyLabel});
+            check.addEventListener('change',()=>{
+              if(busy)return;
+              if(check.checked){
+                for(const other of selections)if(other.check!==check){other.check.checked=false;other.qtyLabel.hidden=true;}
+                qtyLabel.hidden=false;shopCart.set(svc.id,{service:svc,tariff,quantity:shopFormatQty(qty.value)});
+              }else{qtyLabel.hidden=true;if(shopCart.get(svc.id)?.tariff.id===tariff.id)shopCart.delete(svc.id);}
+              shopRequest=null;shopRenderCart();
+            });
+            qty.addEventListener('change',()=>{qty.value=String(shopFormatQty(qty.value));if(check.checked){shopCart.set(svc.id,{service:svc,tariff,quantity:Number(qty.value)});shopRequest=null;shopRenderCart();}});
+          }else area.append(make('strong',tariff.label+' · '+price+(admin&&!tariff.active?' · Приховано':'')));
+          if(tariff.duration_days)area.append(make('p','Тривалість: '+tariff.duration_days+' дн.','meta'));
+          if(tariff.terms)area.append(make('p',tariff.terms,'meta'));
+          if(admin)area.append(button('Редагувати тариф',()=>shopOpenTariff(svc,tariff)));
+          node.append(area);
+        }
+      }
+      (svc.kind==='free'?free:svc.kind==='module'?module:paid).append(node);
+    }
+    if(!free.children.length)free.append(make('p','Безоплатні можливості ще не налаштовані.','meta'));
+    if(!paid.children.length)paid.append(make('p','Прейскурант платних послуг готується.','meta'));
+    if(!module.children.length)module.append(make('p','Тарифи інструментів готуються.','meta'));shopRenderRules();flip('shop-cart',!admin);if(!admin)shopRenderCart();
+  }
+  async function shopLoadCatalog(success=''){
+    if(!shopEnabled||!activeWorkspace||busy||intakeBusy||(!shopOrg()&&!isAdmin()))return;
+    const g=generation,seq=++shopSeq;
+    shopCloseForms();shopData=null;shopShow('catalog');flip('shop-admin-settings',isAdmin());flip('shop-cart',false);
+    $('shop-free-list').replaceChildren();$('shop-paid-list').replaceChildren();$('shop-module-list').replaceChildren();$('shop-discount-list').replaceChildren();shopQuoteSnapshot=null;msg('shop-message','Завантаження…');$('shop-refresh').disabled=true;
+    try{
+      const data=shopOrg()?await rpc('shop_catalog',{p_city:'kr',p_org:shopOrg().id}):await rpc('shop_admin_catalog',{p_city:'kr'});
+      if(g!==generation||seq!==shopSeq)return;
+      if(!data||!Array.isArray(data.services)||!Array.isArray(data.loyalty_rules)||!Number.isSafeInteger(Number(data.loyalty_revision)))throw Error('BAD_RESPONSE');
+      shopData=data;if(isAdmin())$('shop-prepare-enabled').checked=data.prepare_orders===true;
+      shopReconcileCart();shopRenderCatalog();msg('shop-message',typeof success==='string'?success:'');
+    }catch(err){if(g===generation&&seq===shopSeq){shopData=null;msg('shop-message','Каталог недоступний. Перевірте міграцію 016. '+safeError(err,'rpc'));}}
+    finally{if(g===generation&&seq===shopSeq)$('shop-refresh').disabled=false;}
+  }
+  function shopCheckout(){
+    if(!shopCanWrite()||busy||!shopData||!shopCart.size)return;
+    shopShow('checkout');const quote=shopQuote();shopQuoteSnapshot=quote;shopLines($('shop-checkout-lines'),quote.items);msg('shop-checkout-gross',shopMoney(quote.gross));msg('shop-checkout-discount',shopMoney(quote.discount));msg('shop-checkout-total',shopMoney(quote.total));
+    msg('shop-checkout-org','Організація: '+shopOrg().name);msg('shop-checkout-email','Email: '+email);
+    $('shop-confirm-order').disabled=!shopData.can_order||shopTotals()>1000000000;
+    msg('shop-message',shopData.can_order?'':'Приймання попередніх замовлень не відкрито.');
+  }
+  async function shopAction(name,args){
+    if(busy||intakeBusy||!activeWorkspace)return null;
+    const g=generation;busy=true;$('shop-refresh').disabled=true;$('shop-confirm-order').disabled=true;msg('shop-message','Запит на сервер…');
+    try{const result=await rpc(name,args);if(g!==generation)return null;return result;}
+    catch(err){if(g===generation)msg('shop-message',shopErrors[err.shopCode]||safeError(err,'rpc'));return null;}
+    finally{if(g===generation){busy=false;$('shop-refresh').disabled=false;$('shop-confirm-order').disabled=!(shopData?.can_order);}}
+  }
+  function shopRenderOrders(){
+    const list=$('shop-order-list');list.replaceChildren();
+    if(!shopOrderData.orders.length)list.append(make('p','Замовлень поки немає.','meta'));
+    for(const o of shopOrderData.orders){
+      const node=make('article',undefined,'shop-card'),top=make('strong',o.status==='cancelled'?'Скасовано':'Підготовлено · не оплачено');
+      node.append(top,make('p',o.number+' · '+dateLabel(o.created_at),'meta'));
+      if(isAdmin())node.append(make('p',o.organization_name+' · '+o.email,'meta'));
+      const items=(o.items||[]).map(i=>({service:{title:i.service_title},tariff:{label:i.tariff_label,unit_label:i.unit_label,price_minor:i.price_minor,terms:i.terms},quantity:i.quantity,discount_minor:i.discount_minor,discount_rule_title:i.discount_rule_title,net_line_minor:i.net_line_minor}));
+      const box=make('div');shopLines(box,items);node.append(box,make('p','До знижки: '+shopMoney(o.gross_minor??o.total_minor)+' · Знижка: '+shopMoney(o.discount_minor??0),'meta'),make('strong','Разом: '+shopMoney(o.total_minor)));
+      if(o.status==='prepared'&&(isAdmin()||shopCanWrite())){
+        const actions=make('div',undefined,'hero-actions');
+        actions.append(button('Скасувати замовлення',async()=>{if(!confirm('Скасувати цей попередній розрахунок?'))return;if(await shopAction('shop_cancel_order',{p_city:'kr',p_org:o.organization_id,p_id:o.id}))await shopLoadOrders('Замовлення скасовано.');}));
+        node.append(actions);
+      }
+      list.append(node);
+    }
+    $('shop-prev').disabled=shopOffset===0;$('shop-next').disabled=shopOffset+50>=Number(shopOrderData.total);
+    msg('shop-page',shopOrderData.total?String(shopOffset+1)+'–'+Math.min(shopOffset+50,Number(shopOrderData.total))+' з '+shopOrderData.total:'0');
+  }
+  async function shopLoadOrders(success=''){
+    if(!shopEnabled||!activeWorkspace||busy||intakeBusy||(!shopOrg()&&!isAdmin()))return;
+    const g=generation,seq=++shopSeq;shopOrderData=null;shopCloseForms();shopShow('orders');flip('shop-order-filter-wrap',isAdmin());
+    $('shop-order-list').replaceChildren();$('shop-refresh').disabled=true;msg('shop-message','Завантаження…');
+    try{
+      const data=shopOrg()?await rpc('shop_orders',{p_city:'kr',p_org:shopOrg().id,p_limit:50,p_offset:shopOffset}):await rpc('shop_admin_orders',{p_city:'kr',p_status:$('shop-order-filter').value,p_limit:50,p_offset:shopOffset});
+      if(g!==generation||seq!==shopSeq)return;
+      if(!data||!Array.isArray(data.orders))throw Error('BAD_RESPONSE');
+      shopOrderData=data;shopRenderOrders();msg('shop-message',typeof success==='string'?success:'');
+    }catch(err){if(g===generation&&seq===shopSeq)msg('shop-message',safeError(err,'rpc'));}
+    finally{if(g===generation&&seq===shopSeq)$('shop-refresh').disabled=false;}
+  }
+  function shopOpen(view='catalog'){
+    if(!shopEnabled||!activeWorkspace||busy||intakeBusy||(!shopOrg()&&!isAdmin()))return;
+    flip('shop-panel',true);openDialog('shop-panel');shopOffset=0;
+    if(view==='orders')shopLoadOrders();else shopLoadCatalog();
+  }
+  function setupShop(){
+    if(!shopEnabled)return;
+    makeDialog('shop-panel',onlyCity?'Послуги та замовлення VA':'Магазин послуг VA');
+    const catalogButton=$(onlyCity?'admin-service-tariffs':'participant-module-service-market');
+    const ordersButton=$(onlyCity?'admin-service-finance':'participant-module-finance');
+    catalogButton?.addEventListener('click',()=>shopOpen());ordersButton?.addEventListener('click',()=>shopOpen('orders'));
+    $('shop-catalog-tab').addEventListener('click',()=>shopLoadCatalog());$('shop-orders-tab').addEventListener('click',()=>{shopOffset=0;shopLoadOrders();});
+    $('shop-refresh').addEventListener('click',()=>shopView==='orders'?shopLoadOrders():shopLoadCatalog());
+    $('shop-new-service').addEventListener('click',()=>shopOpenService());$('shop-service-cancel').addEventListener('click',()=>{if(!busy)shopCloseForms();});$('shop-tariff-cancel').addEventListener('click',()=>{if(!busy)shopCloseForms();});
+    $('shop-prepare-save').addEventListener('click',async()=>{
+      if(!isAdmin()||!shopData||busy)return;
+      const enabled=$('shop-prepare-enabled').checked;if(enabled&&!confirm('Відкрити оформлення попередніх замовлень без реальної оплати?'))return;
+      if(await shopAction('shop_admin_prepare_orders',{p_city:'kr',p_enabled:enabled}))await shopLoadCatalog('Налаштування збережено.');
+    });
+    $('shop-service-form').addEventListener('submit',async ev=>{
+      ev.preventDefault();if(!isAdmin()||!shopServiceEdit||busy)return;
+      const e=shopServiceEdit,params={p_city:'kr',p_id:e.id,p_version:e.version,p_title:$('shop-service-title').value.trim(),p_description:$('shop-service-description').value.trim(),p_kind:$('shop-service-kind').value,p_visible:$('shop-service-visible').checked};
+      if(params.p_title.length<2){msg('shop-message','Вкажіть назву послуги.');return;}
+      if(await shopAction('shop_admin_save_service',params))await shopLoadCatalog('Послугу збережено.');
+    });
+    $('shop-tariff-form').addEventListener('submit',async ev=>{
+      ev.preventDefault();if(!isAdmin()||!shopTariffEdit||busy)return;
+      const e=shopTariffEdit,price=shopPriceMinor($('shop-tariff-price').value),days=$('shop-tariff-days').value.trim();
+      if(price===null||days&&(!Number.isInteger(Number(days))||Number(days)<1||Number(days)>365)||e.service.kind==='module'&&!days){msg('shop-message','Перевірте ціну та тривалість.');return;}
+      const params={p_city:'kr',p_service:e.service.id,p_id:e.tariff?.id||null,p_version:e.tariff?.version||0,p_label:$('shop-tariff-label').value.trim(),p_unit:$('shop-tariff-unit').value.trim(),p_terms:$('shop-tariff-terms').value.trim(),p_days:days?Number(days):null,p_price_minor:price,p_active:$('shop-tariff-active').checked};
+      if(params.p_label.length<2||!params.p_unit){msg('shop-message','Заповніть назву та одиницю розрахунку.');return;}
+      if(await shopAction('shop_admin_save_tariff',params))await shopLoadCatalog('Тариф збережено.');
+    });
+    $('shop-new-discount').addEventListener('click',()=>shopOpenDiscount());$('shop-discount-cancel').addEventListener('click',()=>{if(!busy)shopCloseForms();});$('shop-discount-basis').addEventListener('change',shopDiscountBasis);
+    $('shop-discount-form').addEventListener('submit',async ev=>{
+      ev.preventDefault();if(!isAdmin()||!shopDiscountEdit||busy)return;
+      const r=shopDiscountEdit,threshold=shopPriceMinor($('shop-discount-threshold').value),bp=shopPriceMinor($('shop-discount-percent').value),ids=$('shop-discount-services').querySelectorAll('input');
+      const params={p_city:'kr',p_id:r.id,p_version:r.version,p_title:$('shop-discount-title').value.trim(),p_basis:$('shop-discount-basis').value,p_threshold_minor:threshold,p_percent_bp:bp,p_service_ids:Array.from(ids).filter(n=>n.checked).map(n=>n.value),p_active:$('shop-discount-active').checked};
+      if(!threshold||!bp||bp>9900||!params.p_service_ids.length||params.p_title.length<2){msg('shop-message','Вкажіть назву, суму, знижку та послуги.');return;}
+      if(await shopAction('shop_admin_save_discount',params))await shopLoadCatalog('Правило збережено.');
+    });
+    $('shop-checkout').addEventListener('click',shopCheckout);$('shop-back').addEventListener('click',()=>{if(!busy){shopShow('catalog');msg('shop-message','');}});
+    $('shop-confirm-order').addEventListener('click',async()=>{
+      if(busy||!shopCanWrite()||!shopData?.can_order||!shopCart.size||shopView!=='checkout'||!shopQuoteSnapshot)return;
+      if(shopTotals()>1000000000)return;
+      try{shopRequest=shopRequest||crypto.randomUUID();}catch{msg('shop-message','Не вдалося підготувати ідентифікатор замовлення. Оновіть браузер.');return;}
+      const items=[...shopCart.values()].map(i=>({tariff_id:i.tariff.id,version:i.tariff.version,service_version:i.service.version,quantity:i.quantity}));
+      const result=await shopAction('shop_create_order_v2',{p_city:'kr',p_org:shopOrg().id,p_request:shopRequest,p_items:items,p_loyalty_revision:shopQuoteSnapshot.revision,p_expected_total:shopQuoteSnapshot.total});
+      if(result){shopRequest=null;shopQuoteSnapshot=null;shopCart.clear();shopOffset=0;await shopLoadOrders('Попереднє замовлення зафіксовано. Оплата ще не підключена.');}
+    });
+    $('shop-order-filter').addEventListener('change',()=>{if(!busy){shopOffset=0;shopLoadOrders();}});
+    $('shop-prev').addEventListener('click',()=>{if(!busy&&shopOffset>0){shopOffset-=50;shopLoadOrders();}});
+    $('shop-next').addEventListener('click',()=>{if(!busy&&shopOrderData&&shopOffset+50<Number(shopOrderData.total)){shopOffset+=50;shopLoadOrders();}});
+    $('event-open-shop')?.addEventListener('click',()=>{if(!busy&&eventMode()==='paid_ad'){closeDraft();closeDialog('read-panel');shopOpen('catalog');}});
+  }
+
   setupCabinetDialogs();
   setupProfile();
+  setupShop();
   if(cityOverview)$('admin-open-applications').addEventListener('click',()=>chooseIntakeStage('pending'));
   try{
     if(!onlyCity&&!onlyParticipant)throw Error('BAD_ENTRY');

@@ -12,15 +12,16 @@
 <link rel="stylesheet" href="pilot.css?v=022">
 <link rel="stylesheet" href="admin.css?v=025">
 <script defer src="config.js"></script>
-<script defer src="pilot.js?v=028"></script>
+<script defer src="pilot.js?v=030"></script>
 <link rel="stylesheet" href="profile.css?v=027">
 <link rel="stylesheet" href="event-terms.css?v=028">
+<link rel="stylesheet" href="service-shop.css?v=030">
 </head>
 <body data-entry="city" data-cabinet="login">
 <div id="cabinet-bar" hidden>VA · Кабінет адміністратора</div>
 <main class="wrap pilot admin-console">
 <header class="page-head admin-header" id="cabinet-header">
-<div><div class="admin-brand">VA · Культурний простір Кривого Рогу <span class="admin-version">0.28</span></div><h1 id="cabinet-title">Кабінет адміністратора</h1><p id="cabinet-description">Управління заявками, учасниками та подіями Кривого Рогу.</p></div>
+<div><div class="admin-brand">VA · Культурний простір Кривого Рогу <span class="admin-version">0.30</span></div><h1 id="cabinet-title">Кабінет адміністратора</h1><p id="cabinet-description">Управління заявками, учасниками та подіями Кривого Рогу.</p></div>
 <a class="admin-site-link" href="../index.html" target="_blank" rel="noopener noreferrer">Відкрити сайт ↗</a>
 </header>
 <div class="workspace-panel" id="config-panel" role="status">
@@ -80,9 +81,9 @@
 <p class="meta">Майбутні інструменти керування доступом і розрахунками учасників.</p>
 <div class="admin-service-grid">
 <button id="admin-service-entitlements" type="button" disabled class="admin-service-planned"><strong>Підключення сервісів</strong><small>Доступ окремо для кожної організації</small><span class="admin-service-status">Готується</span></button>
-<button id="admin-service-tariffs" type="button" disabled class="admin-service-planned"><strong>Тарифи та послуги</strong><small>Каталог, вартість і період дії</small><span class="admin-service-status">Готується</span></button>
+<button id="admin-service-tariffs" type="button" class="admin-service-planned shop-entry"><strong>Тарифи та послуги</strong><small>Редактор каталогу та цін</small><span class="admin-service-status">Відкрити →</span></button>
 <button id="admin-service-usage" type="button" disabled class="admin-service-planned"><strong>Використання послуг</strong><small>Підписки, активації та фактичне використання</small><span class="admin-service-status">Готується</span></button>
-<button id="admin-service-finance" type="button" disabled class="admin-service-planned"><strong>Фінансовий контроль</strong><small>Депозити, списання, нарахування та баланс</small><span class="admin-service-status">Готується</span></button>
+<button id="admin-service-finance" type="button" class="admin-service-planned shop-entry"><strong>Замовлення послуг</strong><small>Попередні розрахунки учасників</small><span class="admin-service-status">Відкрити →</span></button>
 </div>
 </section>
 </nav>
@@ -103,6 +104,66 @@
 <div id="intake-queue" class="field"><label for="intake-status">Історія заявок</label><select id="intake-status"><option value="pending">Очікують розгляду</option><option value="approved">Схвалені, очікують доступу</option><option value="connected">Підключені</option><option value="rejected">Відхилені</option></select></div>
 <div id="intake-list"></div>
 <div id="intake-paging" class="hero-actions"><button id="intake-prev" class="action secondary" type="button">Попередні</button><button id="intake-next" class="action secondary" type="button">Наступні</button><span id="intake-page-label" class="meta"></span></div></div>
+</section>
+<section id="shop-panel" class="section" hidden>
+<div class="section-head"><h2>Послуги VA</h2><button id="shop-refresh" class="action secondary" type="button">Оновити</button></div>
+<div class="hero-actions shop-tabs"><button id="shop-catalog-tab" class="action" type="button">Каталог послуг</button><button id="shop-orders-tab" class="action secondary" type="button">Замовлення</button></div>
+<p id="shop-message" class="operation-status" role="status" aria-live="polite"></p>
+<div id="shop-catalog-view">
+<div id="shop-admin-settings" class="shop-box" hidden>
+<label class="check"><input type="checkbox" id="shop-prepare-enabled"><span>Дозволити учасникам оформлювати попередні замовлення (без онлайн-оплати)</span></label>
+<p class="meta">Оплата, надсилання рахунків та підключення оплачених послуг ще не активовані.</p>
+<div class="hero-actions"><button id="shop-prepare-save" class="action secondary" type="button">Зберегти</button><button id="shop-new-service" class="action" type="button">+ Додати послугу</button></div>
+</div>
+<form class="draft-form" id="shop-service-form" hidden>
+<h3 id="shop-service-heading">Послуга</h3>
+<div class="field"><label for="shop-service-title">Назва</label><input id="shop-service-title" required maxlength="160"></div>
+<div class="field"><label for="shop-service-kind">Тип</label><select id="shop-service-kind"><option value="free">Безоплатна можливість</option><option value="work">Платна робота / розміщення</option><option value="module">Самостійний інструмент VA (ліцензія)</option></select></div>
+<div class="field"><label for="shop-service-description">Опис послуги</label><textarea id="shop-service-description" maxlength="2000" rows="3"></textarea></div>
+<label class="check"><input id="shop-service-visible" type="checkbox"><span>Показувати в каталозі учасника</span></label>
+<div class="hero-actions"><button class="action" type="submit">Зберегти послугу</button><button id="shop-service-cancel" class="action secondary" type="button">Скасувати</button></div>
+</form>
+<form class="draft-form" id="shop-tariff-form" hidden>
+<h3 id="shop-tariff-heading">Тариф</h3><p id="shop-tariff-service" class="meta"></p>
+<div class="field"><label for="shop-tariff-label">Назва тарифу</label><input id="shop-tariff-label" required maxlength="160" placeholder="Розміщення на 7 днів"></div>
+<div class="form-grid"><div class="field"><label for="shop-tariff-unit">Одиниця розрахунку</label><input id="shop-tariff-unit" required maxlength="80" placeholder="Перiод / матеріал"></div><div class="field"><label for="shop-tariff-price">Ціна, грн</label><input id="shop-tariff-price" type="number" min="0.01" max="1000000" step="0.01" required></div></div>
+<div class="field"><label for="shop-tariff-days">Тривалість, днів (за потреби)</label><input id="shop-tariff-days" type="number" min="1" max="365" step="1"></div>
+<div class="field"><label for="shop-tariff-terms">Що входить / умови виконання</label><textarea id="shop-tariff-terms" rows="3" maxlength="2000"></textarea></div>
+<label class="check"><input id="shop-tariff-active" type="checkbox"><span>Показувати цей тариф учасникам</span></label>
+<div class="hero-actions"><button type="submit" class="action">Зберегти тариф</button><button id="shop-tariff-cancel" type="button" class="action secondary">Скасувати</button></div>
+</form>
+<h3>Безоплатні можливості</h3><div id="shop-free-list"></div>
+<h3>Послуги VA — виконує VA</h3><div id="shop-paid-list"></div>
+<h3>Самостійні інструменти VA</h3><p class="meta">Тарифи за період користування. Підключення модулів та онлайн-оплата поки недоступні.</p><div id="shop-module-list"></div>
+<div class="shop-box"><div class="section-head"><h3>Програма лояльності</h3><button id="shop-new-discount" type="button" class="action" hidden>+ Додати правило</button></div>
+<p class="meta">Знижка від повної суми поточного замовлення застосовується лише до визначених послуг. Для кожної позиції діє найбільша доступна знижка, без складання.</p>
+<div id="shop-discount-list"></div>
+<form id="shop-discount-form" class="draft-form" hidden>
+<h3 id="shop-discount-heading">Нове правило</h3>
+<div class="field"><label for="shop-discount-title">Назва</label><input id="shop-discount-title" required maxlength="160"></div>
+<div class="field"><label for="shop-discount-basis">Поріг розрахунку</label><select id="shop-discount-basis"><option value="order">За сумою поточного замовлення</option><option value="paid_total">За накопиченою сумою оплат (готується)</option></select></div>
+<div class="form-grid"><div class="field"><label for="shop-discount-threshold">Від суми, грн</label><input id="shop-discount-threshold" type="number" required min="0.01" max="1000000" step="0.01"></div><div class="field"><label for="shop-discount-percent">Знижка, %</label><input id="shop-discount-percent" type="number" required min="0.01" max="99" step="0.01"></div></div>
+<fieldset><legend>Послуги та інструменти, на які поширюється знижка</legend><div id="shop-discount-services" class="directory-types"></div></fieldset>
+<label class="check"><input id="shop-discount-active" type="checkbox"><span>Правило діє</span></label>
+<p id="shop-discount-hint" class="meta"></p>
+<div class="hero-actions"><button type="submit" class="action">Зберегти правило</button><button id="shop-discount-cancel" type="button" class="action secondary">Скасувати</button></div>
+</form></div>
+<div id="shop-cart" class="shop-box" hidden>
+<h3>Обрані послуги</h3><div id="shop-cart-lines"></div>
+<div class="shop-total"><span>До знижки</span><span id="shop-cart-gross">0,00 грн</span></div><div class="shop-total"><span>Знижка</span><strong id="shop-cart-discount">0,00 грн</strong></div><div class="shop-total"><strong>До сплати</strong><strong id="shop-cart-total">0,00 грн</strong></div>
+<p class="meta" id="shop-cart-hint"></p>
+<button id="shop-checkout" type="button" class="action" disabled>Оформити замовлення →</button>
+</div>
+</div>
+<div id="shop-checkout-view" hidden><button id="shop-back" class="action secondary" type="button">← До каталогу</button><h3>Оформлення замовлення</h3><p id="shop-checkout-org" class="meta"></p><p id="shop-checkout-email" class="meta"></p>
+<div id="shop-checkout-lines"></div><div class="shop-total"><span>До знижки</span><span id="shop-checkout-gross">0,00 грн</span></div><div class="shop-total"><span>Знижка</span><strong id="shop-checkout-discount">0,00 грн</strong></div><div class="shop-total"><strong>До сплати</strong><strong id="shop-checkout-total">0,00 грн</strong></div>
+<p class="notice">Це попередній розрахунок. Реальна оплата та надсилання рахунків ще не підключені. Кошти не списуються.</p>
+<div class="hero-actions"><button id="shop-confirm-order" type="button" class="action">Зафіксувати замовлення</button><button type="button" class="action secondary" disabled>Оплатити через LiqPay (готується)</button></div></div>
+<div id="shop-orders-view" hidden>
+<div id="shop-order-filter-wrap" class="field" hidden><label for="shop-order-filter">Стан замовлення</label><select id="shop-order-filter"><option value="all">Усі</option><option value="prepared">Підготовлені</option><option value="cancelled">Скасовані</option></select></div>
+<div id="shop-order-list"></div>
+<div class="hero-actions"><button id="shop-prev" class="action secondary" type="button">Попередні</button><button id="shop-next" class="action secondary" type="button">Наступні</button><span id="shop-page" class="meta"></span></div>
+</div>
 </section>
 <section id="profile-panel" class="section" hidden>
 <div class="section-head"><h2>Профіль та майданчики</h2><button id="profile-refresh" class="action secondary" type="button">Оновити</button></div>
@@ -190,6 +251,7 @@
 <div id="event-external-fields" class="field" hidden><label for="event-seller">Хто продає квитки (оператор / каса) *</label><input id="event-seller" maxlength="200"></div>
 </div>
 <p id="event-mode-note" class="meta"></p>
+<div id="event-shop-route" class="shop-box" hidden><p id="event-shop-route-note"></p><button id="event-open-shop" class="action" type="button" hidden>Перейти до прайсу рекламних послуг →</button></div>
 <div class="field"><label for="event-evidence">Посилання на інформацію організатора (за наявності)</label><input id="event-evidence" type="url" maxlength="1000" placeholder="https://…"><p class="meta">Для перевірки адміністратором; не є посиланням для купівлі квитків.</p></div>
 </div>
 <div class="field"><label for="venue">Майданчик</label><select id="venue" required></select></div>
