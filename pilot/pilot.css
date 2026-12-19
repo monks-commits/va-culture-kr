@@ -214,3 +214,14 @@ body[data-entry=participant] #cabinet-bar{background:#375d4d;color:#fff}
   .pilot .progress-step small{font-size:10px;overflow-wrap:anywhere}
   .pilot #intake-list .intake-list-row{align-items:stretch;flex-direction:column;gap:8px}
 }
+
+/* 0.20 — approved application recovery; no new organization or access on save. */
+.pilot .recovery-tools{border-top:1px solid var(--line);margin:14px 0 0;padding-top:10px}
+.pilot .recovery-tools>.hero-actions{margin:0}
+.pilot .recovery-panel{margin-top:12px;padding:14px;border:1px solid #d8cabb;background:#f9f3e8;border-radius:5px}
+.pilot .recovery-panel h3{font-size:16px;margin:0 0 12px}
+.pilot .recovery-panel .recovery-confirm{min-height:0;margin:9px 0 10px;line-height:1.35;align-items:flex-start}
+.pilot .recovery-confirm input{margin-top:2px}
+.pilot .recovery-panel .field{margin-top:10px}
+.pilot .recovery-panel .field input,.pilot .recovery-panel textarea{width:100%;min-width:0}
+.pilot .recovery-panel .hero-actions{margin-top:10px}

@@ -64,7 +64,7 @@
     if(!res.ok){
       const err=new Error('HTTP_ERROR');err.status=res.status;
       // Only known intake error codes are shown. Never expose raw database errors.
-      if(rpc&&/\/admin_(review_application|connect_application|create_application_link|revoke_application_link)$/.test(path)){
+      if(rpc&&/\/admin_(review_application|connect_application|create_application_link|revoke_application_link|resolve_application)$/.test(path)){
         try{const body=await res.json();if(typeof body.message==='string'&&/^VA_INTAKE_[A-Z_]+$/.test(body.message))err.intakeCode=body.message;}catch{}
       }
       throw err;
@@ -75,7 +75,7 @@
   }
   function rpc(name,params={}){
     if(!token||Date.now()>=expires)throw Error('EXPIRED');
-    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application'].includes(name))throw Error('NOT_ALLOWED');
     return request('/rest/v1/rpc/'+name,params,token,true);
   }
   function safeError(err, phase){
@@ -546,6 +546,8 @@
     VA_INTAKE_NOT_PENDING:'Заявку вже розглянуто. Оновіть список.',
     VA_INTAKE_NOT_APPROVED:'Заявка змінила статус. Оновіть список.',
     VA_INTAKE_ORGANIZATION_UNAVAILABLE:'Організація недоступна. Перевірте її статус.',
+    VA_INTAKE_STALE_EMAIL:'Адресу вже змінено. Оновіть заявку перед повторною дією.',
+    VA_INTAKE_DUPLICATE_APPLICATION:'Для цієї організації та email уже існує інша заявка. Перевірте чергу або історію.',
     VA_INTAKE_INVALID:'Перевірте заповнені поля.'
   };
   const stageTitles={invite:'Створити запрошення',pending:'Очікують розгляду',approved:'Очікують доступу',connected:'Історія · Підключені',rejected:'Історія · Відхилені'};
@@ -626,6 +628,51 @@
     }}
     finally{if(g===generation){intakeBusy=false;$('intake-status').disabled=false;$('intake-create').disabled=false;}}
   }
+  function recoveryControls(a,status,blocked){
+    const wrap=make('div',undefined,'recovery-tools');
+    const actions=make('div',undefined,'hero-actions');
+    const panel=make('div',undefined,'recovery-panel');panel.hidden=true;
+    function open(mode){
+      if(intakeBusy||busy||!isAdmin())return;
+      panel.replaceChildren();panel.hidden=false;
+      const correct=mode==='correct_email';
+      panel.append(make('h3',correct?'Виправити email представника':'Закрити заявку без підключення'));
+      let field=null,verified=null;
+      if(correct){
+        const label=make('label','Правильний email представника','field');field=make('input');field.type='email';field.autocomplete='off';field.required=true;field.maxLength=254;field.placeholder='name@example.com';label.append(field);panel.append(label);
+        const checkLabel=make('label',undefined,'check recovery-confirm');verified=make('input');verified.type='checkbox';
+        checkLabel.append(verified,make('span','Підтверджую, що нова адреса належить перевіреному представнику організації.'));panel.append(checkLabel);
+        panel.append(make('p','Схвалення організації збережеться. Доступ буде призначено лише окремою дією після перевірки акаунта сервером.','meta'));
+      }else{
+        panel.append(make('p','Заявка перейде до історії. Організація, її дані й раніше призначені права не зміняться.','meta'));
+      }
+      const label=make('label','Причина (обов’язково)','field'),why=make('textarea');why.rows=2;why.maxLength=500;why.required=true;why.minLength=3;label.append(why);panel.append(label);
+      const row=make('div',undefined,'hero-actions'),local=make('p','','intake-local-status');local.setAttribute('role','status');
+      row.append(button(correct?'Зберегти email →':'Закрити заявку',()=>{
+        const reason=why.value.trim(),next=correct?field.value.trim().toLowerCase():null;
+        if(correct&&(!field.checkValidity()||!next||next===String(a.email).trim().toLowerCase()||next===String(email).trim().toLowerCase()||!verified.checked)){
+          local.textContent='Вкажіть інший коректний email та підтвердіть представника.';return;
+        }
+        if(reason.length<3||reason.length>500){local.textContent='Вкажіть причину (3–500 символів).';return;}
+        if(!correct&&!confirm('Закрити цю заявку без надання доступу? Організація залишиться.'))return;
+        intakeAction('admin_resolve_application',{p_id:a.id,p_action:mode,p_expected_email:a.email,p_email:next,p_reason:reason},
+          correct?'Email виправлено. Підключіть акаунт представника.':'Заявку закрито без підключення.',r=>{
+            if(correct){
+              if(r?.status!=='approved'||r.email!==next||r.organization_id!==a.organization_id)throw Error('BAD_RESPONSE');
+              advanceApplication(a,'approved',{email:r.email});
+            }else{
+              if(r?.status!=='rejected')throw Error('BAD_RESPONSE');
+              advanceApplication(a,'rejected',{organization_id:null,review_note:r.review_note});
+            }
+            return true;
+          },local);
+      },'action'),button('Скасувати',()=>{if(!intakeBusy){panel.hidden=true;panel.replaceChildren();}},'action secondary'));
+      panel.append(row,local);(field||why).focus({preventScroll:true});
+    }
+    actions.append(button('Виправити email',()=>open('correct_email'),blocked?'action':'action secondary'),
+      button('Закрити помилкову заявку',()=>open('cancel'),'action secondary'));
+    wrap.append(actions,panel);return wrap;
+  }
   function renderIntake(){
     $('intake-invites').replaceChildren();$('intake-list').replaceChildren();if(!intake)return;
     for(const inv of intake.invites){
@@ -685,8 +732,9 @@
         },'action secondary'));
         card.append(buttons);
       }else if(a.status==='approved'){
-        if(String(a.email).trim().toLowerCase()===String(email).trim().toLowerCase()){
-          card.append(make('p','Це email поточного адміністратора міста. Для представника потрібен окремий акаунт. Доступ адміністратора не змінено.','intake-warning'));
+        const blocked=String(a.email).trim().toLowerCase()===String(email).trim().toLowerCase();
+        if(blocked){
+          card.append(make('p','Це email адміністратора міста. Виправте його на окремий email представника або закрийте помилкову заявку. Створювати нову організацію не потрібно.','intake-warning'));
         }else{
           card.append(make('p','Підключіть окремий підтверджений акаунт за вказаним email. Якщо акаунт ще не створено, підготуйте його в Auth.','meta'));
           card.append(button('Підключити акаунт →',()=>{
@@ -701,6 +749,7 @@
             },status);
           },'action'));
         }
+        card.append(recoveryControls(a,status,blocked));
       }else if(a.status==='connected'){
         card.append(make('p','Готово. Представник може увійти до кабінету зі своїм email та паролем. Публікація профілю — окремий дозвіл.','intake-success'));
         card.append(button('До нових заявок',()=>chooseIntakeStage('pending'),'action secondary'));
