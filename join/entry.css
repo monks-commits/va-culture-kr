@@ -1,0 +1,1 @@
+ .join-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:8px 0 42px}.join-grid .service{padding:clamp(20px,3vw,32px);min-width:0}.join-grid h2{font-size:clamp(1.6rem,3vw,2.3rem)}.join-grid .action{margin-top:5px}@media(max-width:650px){.join-grid{grid-template-columns:1fr;gap:12px}}
