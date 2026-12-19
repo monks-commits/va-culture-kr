@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="pilot.css?v=022">
 <link rel="stylesheet" href="admin.css?v=025">
 <script defer src="config.js"></script>
-<script defer src="pilot.js?v=032"></script>
+<script defer src="pilot.js?v=033"></script>
 <link rel="stylesheet" href="profile.css?v=027">
 <link rel="stylesheet" href="event-terms.css?v=028">
 <link rel="stylesheet" href="service-shop.css?v=032">
@@ -21,7 +21,7 @@
 <div id="cabinet-bar" hidden>VA · Кабінет адміністратора</div>
 <main class="wrap pilot admin-console">
 <header class="page-head admin-header" id="cabinet-header">
-<div><div class="admin-brand">VA · Культурний простір Кривого Рогу <span class="admin-version">0.32</span></div><h1 id="cabinet-title">Кабінет адміністратора</h1><p id="cabinet-description">Управління заявками, учасниками та подіями Кривого Рогу.</p></div>
+<div><div class="admin-brand">VA · Культурний простір Кривого Рогу <span class="admin-version">0.33</span></div><h1 id="cabinet-title">Кабінет адміністратора</h1><p id="cabinet-description">Управління заявками, учасниками та подіями Кривого Рогу.</p></div>
 <a class="admin-site-link" href="../index.html" target="_blank" rel="noopener noreferrer">Відкрити сайт ↗</a>
 </header>
 <div class="workspace-panel" id="config-panel" role="status">
@@ -31,7 +31,7 @@
 
 <section class="workspace-panel" id="login-panel" hidden>
 <h2>Вхід адміністратора</h2>
-<p class="meta login-note">Увійдіть під обліковим записом адміністратора або модератора міста.</p>
+<p class="meta login-note">Увійдіть під обліковим записом адміністратора або модератора Простору.</p>
 <form id="login-form" autocomplete="off">
 <div class="field"><label for="email">Email</label><input id="email" type="email" required autocomplete="username"></div>
 <div class="field"><label for="password">Пароль</label><input id="password" type="password" required autocomplete="current-password"></div>
@@ -70,7 +70,7 @@
 <button type="button" id="intake-step-approved" class="queue-action admin-metric">
 <span class="queue-count" id="intake-count-approved">—</span><strong>Доступи потребують дії</strong><small>Стан активації кабінетів →</small></button>
 </div>
-<div id="admin-org-card" class="admin-metric" hidden><span class="admin-stat-value" id="admin-count-org">—</span><strong>Організації</strong><small id="admin-org-note">У довіднику міста</small></div>
+<div id="admin-org-card" class="admin-metric" hidden><span class="admin-stat-value" id="admin-count-org">—</span><strong>Організації</strong><small id="admin-org-note">У довіднику Простору</small></div>
 <div class="admin-metric"><span class="admin-stat-value" id="admin-count-venues">—</span><strong>Активні майданчики</strong><small id="admin-venues-note">Доступні для подій</small></div>
 </div>
 <p class="meta" id="intake-count-message" role="status"></p>
@@ -109,9 +109,9 @@
 <section id="new-event-route" class="section" hidden>
 <p class="meta">Оберіть умови проведення події.</p>
 <div class="management-actions">
-<button id="route-free" class="dashboard-action" type="button"><strong>Безоплатна подія</strong><small>Розміщення після модерації</small></button>
-<button id="route-va" class="dashboard-action dashboard-primary" type="button"><strong>Платна — продаж квитків VA</strong><small>Заявка з афішею та квотою. Продаж організовує VA.</small></button>
-<button id="route-ad" class="dashboard-action" type="button"><strong>Платна — продаж не через VA</strong><small>Перейти до рекламних послуг</small></button>
+<button id="route-free" class="dashboard-action" type="button"><strong>Безоплатна подія</strong><small>Ви самостійно готуєте та завантажуєте готову афішу. Розміщення після модерації VA.</small></button>
+<button id="route-va" class="dashboard-action dashboard-primary" type="button"><strong>Платна — продаж квитків VA</strong><small>Ви передаєте вихідні матеріали й квоту. VA готує афішу, сеанс та продаж у власних редакторах.</small></button>
+<button id="route-ad" class="dashboard-action" type="button"><strong>Платна — продаж не через VA</strong><small>Продаж здійснюєте ви або інший оператор. Оберіть платне рекламне розміщення.</small></button>
 </div>
 </section>
 <section id="sale-panel" class="section" hidden>
@@ -119,15 +119,15 @@
 <p id="sale-message" class="operation-status" role="status" aria-live="polite"></p>
 <div class="hero-actions"><button id="sale-new" type="button" class="action" hidden>+ Нова заявка</button></div>
 <form id="sale-form" class="draft-form" hidden>
-<h3 id="sale-form-heading">Заявка на продаж квитків</h3>
+<h3 id="sale-form-heading">Заявка на продаж квитків</h3><p class="meta">Ви передаєте вихідні матеріали, текст та погоджену квоту. Готову афішу й квитковий сеанс створює VA у власних редакторах. Після активації підключеного сеансу афіша автоматично відображається у Просторі. Відправлення цієї заявки не публікує подію.</p>
 <div class="field"><label for="sale-title">Назва події</label><input id="sale-title" maxlength="200" minlength="3" required></div>
 <div class="field"><label for="sale-venue">Майданчик (зал)</label><input id="sale-venue" maxlength="200" minlength="2" required></div>
 <div class="form-grid">
 <div class="field"><label for="sale-date">Дата та початок події (Київ)</label><input id="sale-date" type="datetime-local" required></div>
 <div class="field"><label for="sale-production">Тип події</label><select id="sale-production"><option value="own">Власна / репертуарна</option><option value="guest">Гастрольна / запрошена</option></select></div>
 </div>
-<div class="field"><label for="sale-description">Текст до афіші</label><textarea id="sale-description" rows="5" minlength="3" maxlength="10000" required></textarea></div>
-<div class="field"><label for="sale-poster">Афіша (оригінал PNG або JPEG, до 1 МБ)</label><input id="sale-poster" type="file" accept="image/png,image/jpeg" required><p class="meta">Файл доступний лише вашій організації та адміністратору. VA підготує матеріал для квиткового редактора.</p></div>
+<div class="field"><label for="sale-description">Вихідний текст про подію</label><textarea id="sale-description" rows="5" minlength="3" maxlength="10000" required></textarea></div>
+<div class="field"><label for="sale-poster">Вихідне зображення для VA (PNG або JPEG, до 1 МБ)</label><input id="sale-poster" type="file" accept="image/png,image/jpeg" required><p class="meta">Це вихідний матеріал для роботи VA, а не готова публікація. Файл доступний лише вашій організації та адміністратору Простору.</p></div>
 <h3>Квота VA</h3><p class="meta">Один ряд і ціна на позицію. Місця через кому або діапазон: 1–5, 8, 10. Для іншої ціни в цьому ж ряду додайте окрему позицію.</p>
 <div id="sale-quota"></div><button id="sale-add-row" type="button" class="action secondary">+ Додати ряд / цінову позицію</button>
 <p id="sale-quota-total" class="meta"></p>
@@ -245,7 +245,7 @@
 </section>
 <section id="admin-directory-panel" class="section" hidden>
 <div class="section-head"><h2>Учасники простору</h2><button id="directory-refresh" class="action secondary" type="button">Оновити</button></div>
-<p class="meta">Тільки для адміністратора міста. Учасник може належати до кількох напрямів. Майданчик — окреме місце проведення подій. Організатором події може бути будь-який уповноважений учасник.</p>
+<p class="meta">Тільки для адміністратора Простору. Учасник може належати до кількох напрямів. Майданчик — окреме місце проведення подій. Організатором події може бути будь-який уповноважений учасник.</p>
 <p id="directory-message" role="status"></p>
 <div class="hero-actions"><button id="organization-new" type="button" class="action">Додати організацію</button></div>
 <form id="organization-form" class="draft-form" hidden>
@@ -307,7 +307,7 @@
 <div class="form-grid"><div class="field"><label for="genre">Жанр</label><input id="genre" required maxlength="80" placeholder="Виставка"></div><div class="field"><label for="age">Вікова позначка (необов’язково)</label><input id="age" maxlength="40"></div></div>
 <div class="field"><label for="description">Опис</label><textarea id="description" required maxlength="10000" rows="4"></textarea></div>
 <div id="event-poster-fields" class="shop-box" hidden>
-<div class="field"><label for="event-poster">Афіша події (необов’язково)</label><input type="file" id="event-poster" accept="image/png,image/jpeg"><p class="meta">PNG або JPEG, до 1 МБ. Після модерації та відкриття показу афіша з’явиться на сайті.</p></div>
+<div class="field"><label for="event-poster">Готова афіша від учасника (необов’язково)</label><input type="file" id="event-poster" accept="image/png,image/jpeg"><p class="meta">Підготуйте афішу самостійно та завантажте готовий файл PNG або JPEG до 1 МБ. VA перевіряє матеріал і дозволяє його показ в афіші Простору після модерації.</p></div>
 <p id="event-poster-state" class="meta"></p><button id="event-poster-preview" class="action secondary" type="button" hidden>Переглянути збережену афішу</button><label id="event-poster-remove-wrap" class="check" hidden><input id="event-poster-remove" type="checkbox"><span>Видалити збережену афішу з цієї версії</span></label><div id="event-poster-preview-area"></div></div>
 <div class="field"><label for="marketing">Рекламні матеріали</label><select id="marketing"><option value="standard">Стандартне розміщення</option><option value="additional_content">Запит на додатковий контент</option></select></div>
 <p class="meta">Час сеансів — за Києвом; пристрій має використовувати часовий пояс України.</p>
@@ -328,7 +328,7 @@
 <div class="field"><label for="review-note">Коментар / результат перевірки (для рішення обов’язковий)</label><textarea id="review-note" maxlength="1000" rows="3"></textarea></div>
 <div class="hero-actions"><button id="review-approve" type="button" class="action">Схвалити</button><button id="review-return" type="button" class="action secondary">Повернути</button><button id="review-publish" type="button" class="action">Опублікувати в пілоті</button><button id="review-withdraw" type="button" class="action secondary">Зняти з публікації</button><button id="review-violation" type="button" class="action secondary" hidden>Зафіксувати порушення</button><button id="review-release-hold" type="button" class="action secondary" hidden>Зняти обмеження</button><button id="review-cancel" type="button" class="link-button">Закрити</button></div>
 <p id="review-message" role="status"></p></div>
-<div id="catalog-panel" class="section" hidden><h3>Внутрішній перегляд опублікованих подій</h3><p class="meta">Прогноз на 30 днів для внутрішнього перегляду. Публічна афіша містить тільки події з окремим дозволом адміністратора.</p><button id="catalog" type="button" class="action secondary">Перевірити афішу пілота</button><p id="catalog-message" role="status"></p><div id="catalog-list"></div></div>
+<div id="catalog-panel" class="section" hidden><h3>Внутрішній перегляд опублікованих подій</h3><p class="meta">Прогноз на 30 днів для внутрішнього перегляду. Публічна афіша Простору відображає дозволені події учасників та активовані підключені квиткові сеанси VA.</p><button id="catalog" type="button" class="action secondary">Перевірити афішу пілота</button><p id="catalog-message" role="status"></p><div id="catalog-list"></div></div>
 </section>
 </section>
 <noscript><p class="notice">Для входу потрібен JavaScript.</p></noscript>

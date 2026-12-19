@@ -24,7 +24,7 @@
   let rights=null, options=null, selectedDraft=null, selectedReview=null, busy=false;
   let workspaces=[],activeWorkspace=null,workspaceLoading=false;
   let directory=null, directoryOffset=0, orgEdit=null, venueEdit=null, memberOrg=null;
-  const roleNames={owner:'Власник організації',editor:'Редактор',viewer:'Перегляд',moderator:'Модератор міста',admin:'Адміністратор міста'};
+  const roleNames={owner:'Власник організації',editor:'Редактор',viewer:'Перегляд',moderator:'Модератор Простору',admin:'Адміністратор Простору'};
   const statusNames={draft:'Чернетка',returned:'На доопрацюванні',submitted:'На модерації',approved:'Схвалено',withdrawn:'Знято з публікації'};
   const msg=(id,value)=>{$(id).textContent=value;};
   const dialogs=new Map();
@@ -111,7 +111,7 @@
   }
   function setCabinetHeading(title,description,kind){
     msg('cabinet-title',cityOverview&&kind==='city'?'VA · '+title:title);msg('cabinet-description',description);
-    msg('cabinet-bar',kind==='city'?'VA · Міське управління':kind==='participant'?'VA · Кабінет учасника':'VA · '+entryTitle);
+    msg('cabinet-bar',kind==='city'?'VA · Управління Простором':kind==='participant'?'VA · Кабінет учасника':'VA · '+entryTitle);
     document.body.dataset.cabinet=kind;
     document.title=title+' — VA Культурний простір';
   }
@@ -131,7 +131,7 @@
     $('workspace-select').disabled=true;
     flip('workspace-switch',workspaces.length>1);
     setCabinetHeading(w.title,w.subtitle,w.kind);
-    msg('events-heading',w.kind==='city'?'Події міста та модерація':'Мої події');
+    msg('events-heading',w.kind==='city'?'Події Простору та модерація':'Мої події');
     msg('nav-events-title',w.kind==='city'?'Події та модерація':'Мої події');
     msg('nav-events-note',w.kind==='city'?'Розгляд, публікація, зняття з показу':writableOrgs().length?'Створити, редагувати, подати на модерацію':'Переглянути події');
     flip('read-panel',true);flip('editor-panel',writableOrgs().length>0);flip('catalog-panel',isModerator());
@@ -171,7 +171,7 @@
       ].filter(w=>w.kind===entry);
       if(!workspaces.length){
         const attempted= email;
-        clearSession(onlyCity?'Цей обліковий запис не має міських прав. Увійдіть як адміністратор або модератор.':'Цей обліковий запис не має активного доступу до організації. Перевірте email або зверніться до адміністратора.');
+        clearSession(onlyCity?'Цей обліковий запис не має прав адміністратора або модератора Простору. Увійдіть як адміністратор або модератор.':'Цей обліковий запис не має активного доступу до організації. Перевірте email або зверніться до адміністратора.');
         $('email').value=attempted||'';return;
       }
       msg('context-message','Доступ підтверджено сервером.');
@@ -221,7 +221,7 @@
     if(cityOverview){
       flip('admin-queue-cards',false);flip('admin-org-card',false);
       if(cityServiceRoadmap)flip('admin-services-planned',false);
-      cityMetric('org',null,'У довіднику міста');cityMetric('venues',null,'Доступні для подій');
+      cityMetric('org',null,'У довіднику Простору');cityMetric('venues',null,'Доступні для подій');
     }
     rights=null;options=null;selectedDraft=null;selectedReview=null;busy=false;resetDirectory();resetProfile();resetShop();resetSale();
     flip('draft-form',false);flip('editor-panel',false);flip('review-panel',false);flip('catalog-panel',false);
@@ -250,7 +250,7 @@
     VA_EVENT_FREE_CONFLICT:'Безоплатна подія не може передбачати обов’язкову оплату.',
     VA_EVENT_PAID_FIELDS:'Для платної події вкажіть ціну та, за потреби, продавця квитків.',
     VA_EVENT_MODE_CONFLICT:'Умови відвідування не відповідають обраному типу події.',
-    VA_EVENT_ADMIN_CONFIRMATION_REQUIRED:'Потрібне підтвердження умов адміністратором міста.',
+    VA_EVENT_ADMIN_CONFIRMATION_REQUIRED:'Потрібне підтвердження умов адміністратором Простору.',
     VA_EVENT_CONTRACT_REQUIRED:'Потрібні реквізити укладеного договору. Для безоплатної події договір не зазначається.',
     VA_EVENT_FREE_HOLD:'Безоплатне розміщення організації обмежене. Зверніться до адміністратора.',
     VA_EVENT_REASON_REQUIRED:'Вкажіть обґрунтовану причину (від 5 символів).',
@@ -272,15 +272,15 @@
     for(const id of ['event-price-from','event-price-to'])$(id).disabled=!paid;
     $('event-price-from').required=paid;
     $('event-seller').disabled=!external;$('event-seller').required=external;
-    msg('event-mode-note',free?'Безоплатне розміщення після перевірки. Обов’язковий платіж означає платну подію.':mode==='va_sale'?'Потрібен договір на продаж квитків. VA готує та підключає квитковий сеанс самостійно.':external?'Потрібен договір реклами. Продаж та розрахунки — не через VA. Оплата в касі або на вході також є платною: зазначте ціну та офіційні умови.':'');
+    msg('event-mode-note',free?'Ви самостійно готуєте готову афішу та завантажуєте її на модерацію. Обов’язковий платіж означає платну подію.':mode==='va_sale'?'Потрібен договір на продаж квитків. VA готує готову афішу і квитковий сеанс у власних редакторах.':external?'Потрібен договір реклами. Продаж та розрахунки — не через VA. Оплата в касі або на вході також є платною: зазначте ціну та офіційні умови.':'');
     if(shopEnabled){
       const route=eventNewPaidRoute();flip('event-shop-route',route);flip('event-open-shop',route&&external);if(saleEnabled)flip('event-open-sale',route&&!external);
       if(route){
         flip('event-paid-fields',false);flip('event-external-fields',false);
-        msg('event-mode-note',external?'Рекламні послуги обираються за прайсом VA.':'Квитковий сеанс готує VA за погодженою квотою.');
+        msg('event-mode-note',external?'Рекламні послуги обираються за прайсом VA.':'VA готує афішу та квитковий сеанс у власних редакторах за погодженою квотою.');
         $('event-price-from').disabled=true;$('event-price-from').required=false;$('event-price-to').disabled=true;
         $('event-seller').disabled=true;$('event-seller').required=false;
-        msg('event-shop-route-note',external?'Для платної події без продажу VA оберіть рекламні послуги та тариф. Ціну квитків VA не встановлює.':'Заявка на продаж VA потребує афіші, тексту й погодженої квоти. Перейдіть до заявки; квитковий сеанс створює тільки VA.');
+        msg('event-shop-route-note',external?'Для платної події без продажу VA оберіть рекламні послуги та тариф. Ціну квитків VA не встановлює.':'Передайте вихідне зображення, текст та погоджену квоту. Готову афішу й сеанс створює тільки VA; після активації підключеного сеансу афіша відображається в Просторі автоматично.');
       }
       if(!busy)$('save-draft').disabled=route;
     }
@@ -524,7 +524,7 @@
       if(file){
         if(!['image/png','image/jpeg'].includes(file.type)||file.size<16||file.size>1048576){msg('draft-message','Оберіть PNG або JPEG до 1 МБ.');return;}
         if(remove){msg('draft-message','Оберіть заміну або видалення афіші, не обидві дії.');return;}
-        const g=generation;busy=true;$('save-draft').disabled=true;msg('draft-message','Підготовка афіші…');
+        const g=generation;busy=true;$('save-draft').disabled=true;msg('draft-message','Підготовка зображення…');
         try{const bytes=new Uint8Array(await file.arrayBuffer());let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));params.p_poster_mime=file.type;params.p_poster_base64=btoa(str);}
         catch{if(g===generation)msg('draft-message','Не вдалося прочитати афішу.');return;}
         finally{if(g===generation){busy=false;$('save-draft').disabled=false;}}
@@ -683,7 +683,7 @@
       const data=await rpc('admin_directory',{p_city:'kr',p_limit:100,p_offset:directoryOffset});
       if(g!==generation)return;
       if(!data||!Array.isArray(data.organizations)||!Array.isArray(data.types)||!Array.isArray(data.districts)||!Array.isArray(data.venue_types))throw Error('BAD_RESPONSE');
-      directory=data;renderDirectory();if(cityOverview)cityMetric('org',data.total??null,'У довіднику міста');$('organization-new').disabled=false;$('nav-new-organization').disabled=false;
+      directory=data;renderDirectory();if(cityOverview)cityMetric('org',data.total??null,'У довіднику Простору');$('organization-new').disabled=false;$('nav-new-organization').disabled=false;
       $('directory-prev').disabled=directoryOffset===0;$('directory-next').disabled=directoryOffset+data.organizations.length>=Number(data.total);
       msg('directory-message',(typeof success==='string'&&success?success+' ':'')+'Організацій: '+data.total+'.');
     }catch(err){if(g===generation){if(cityOverview)cityMetric('org',null,'Не вдалося завантажити');directory=null;$('directory-list').replaceChildren();closeDirectoryForms();msg('directory-message','Довідник недоступний. Перевірте міграції 005–007. '+safeError(err,'rpc'));}}
@@ -748,7 +748,7 @@
   }
   const intakeErrors={
     VA_INTAKE_ORGANIZATION_EXISTS:'Організація вже існує. Оберіть її у списку, замість створення нової.',
-    VA_INTAKE_ACCOUNT_UNAVAILABLE:'Цей акаунт уже має несумісну роль (зокрема міську адміністрацію або інший контур VA). Потрібен окремий обліковий запис представника.',
+    VA_INTAKE_ACCOUNT_UNAVAILABLE:'Цей акаунт уже має несумісну роль (зокрема адміністрацію Простору або інший контур VA). Потрібен окремий обліковий запис представника.',
     VA_INTAKE_MEMBER_DISABLED:'Доступ цього представника раніше вимкнено. Перевірте права в картці учасника.',
     VA_INTAKE_NOT_PENDING:'Заявку вже розглянуто. Оновіть список.',
     VA_INTAKE_NOT_APPROVED:'Заявка змінила статус. Оновіть список.',
@@ -945,7 +945,7 @@
       }else if(a.status==='approved'){
         const blocked=String(a.email).trim().toLowerCase()===String(email).trim().toLowerCase();
         if(blocked){
-          card.append(make('p','Це email адміністратора міста. Виправте його на окремий email представника або закрийте помилкову заявку. Створювати нову організацію не потрібно.','intake-warning'));
+          card.append(make('p','Це email адміністратора Простору. Виправте його на окремий email представника або закрийте помилкову заявку. Створювати нову організацію не потрібно.','intake-warning'));
         }else{
           const canRequest=['unrequested','cancelled','blocked','needs_review'].includes(activationState);
           const canResend=activationState==='sent'&&Date.now()-Date.parse(a.activation_sent_at)>=300000;
@@ -1164,7 +1164,7 @@
     current.append(card);
     const venues=$('profile-venues');venues.replaceChildren();
     flip('profile-new-venue',canWrite);$('profile-new-venue').disabled=profilePending('venue',null);
-    if(!profileData.venues.length)venues.append(make('p','Власних майданчиків поки немає. Для події можна обрати активний майданчик міста.','meta'));
+    if(!profileData.venues.length)venues.append(make('p','Власних майданчиків поки немає. Для події можна обрати активний майданчик Простору.','meta'));
     for(const v of profileData.venues){
       const box=make('article',undefined,'profile-card');profileValues(box,v,'venue');
       if(canWrite){const edit=button('Редагувати майданчик',()=>profileOpenForm('venue',v.id));edit.disabled=profilePending('venue',v.id);box.append(edit);}
@@ -1614,7 +1614,7 @@
     $('sale-title').value=r?.title||'';$('sale-venue').value=r?.venue_name||(options?.venues.length===1?options.venues[0].name:'');
     $('sale-date').value=localInput(r?.starts_at||null);$('sale-production').value=r?.production_kind||'own';$('sale-description').value=r?.description||'';
     if(r?.quota?.length)for(const line of r.quota)saleAddRow(line);else saleAddRow();
-    flip('sale-form',true);msg('sale-message',r?'Внесіть уточнення та повторно додайте афішу. Попередня заявка залишиться в історії.':'');$('sale-title').focus();
+    flip('sale-form',true);msg('sale-message',r?'Внесіть уточнення та повторно додайте вихідне зображення. Попередня заявка залишиться в історії.':'');$('sale-title').focus();
   }
   function saleQuotaView(r){
     const node=make('div',undefined,'shop-box');node.append(make('strong','Квота: '+r.quota_count+' місць · '+shopMoney(r.quota_value_minor)));
@@ -1650,7 +1650,7 @@
       if(!['image/png','image/jpeg'].includes(data.mime)||typeof data.base64!=='string'||data.base64.length>1420000)throw Error('POSTER');
       const bytes=Uint8Array.from(atob(data.base64.replace(/\s/g,'')),c=>c.charCodeAt(0)),blob=new Blob([bytes],{type:data.mime});
       const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='VA-poster-'+r.id+(data.mime==='image/png'?'.png':'.jpg');
-      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);msg('sale-message','Афішу підготовлено до завантаження.');
+      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);msg('sale-message','Вихідне зображення підготовлено до завантаження.');
     }catch{msg('sale-message','Не вдалося завантажити файл.');}
   }
   function saleRender(){
@@ -1661,9 +1661,9 @@
       make('p',saleStates[r.status]||r.status,'meta'),make('p',(isAdmin()?r.organization_name+' · ':'')+r.venue_name+' · '+dateLabel(r.starts_at)),
       make('p',eventProductionNames[r.production_kind]||r.production_kind,'meta'),make('p',r.description),saleQuotaView(r));
       if(r.decision_note)node.append(make('p','Коментар: '+r.decision_note,'review-banner'));
-      if(r.agreement_ref)node.append(saleAgreementView(r));
+      if(r.agreement_ref){node.append(saleAgreementView(r));node.append(make('p','Наступний крок: VA готує афішу та сеанс у власних редакторах. Переданий файл не публікується напряму.','meta'));}
       const actions=make('div',undefined,'hero-actions');
-      if(r.poster_mime)actions.append(button('Завантажити афішу',()=>saleDownload(r)));
+      if(r.poster_mime)actions.append(button('Завантажити вихідне зображення',()=>saleDownload(r)));
       if(isAdmin()&&r.status==='pending')actions.append(button('Розглянути заявку →',()=>saleOpenReview(r),'action'));
       if(saleCanWrite()&&r.status==='returned')actions.append(button('Подати уточнену заявку',()=>saleOpenForm(r),'action'));
       if((saleCanWrite()||isAdmin())&&['pending','returned'].includes(r.status))actions.append(button('Скасувати заявку',async()=>{if(!confirm('Скасувати цю заявку на продаж?'))return;if(await saleAction('sale_cancel_request',{p_city:'kr',p_org:r.organization_id,p_id:r.id,p_version:r.version}))await saleLoad('Заявку скасовано.');}));
@@ -1720,7 +1720,7 @@
         if(payload.title.length<3||payload.venue_name.length<2||payload.description.length<3||!payload.organizer_confirmed)throw Error('Заповніть заявку і підтвердіть умови.');
         req=saleRequestId=saleRequestId||crypto.randomUUID();
       }catch(err){msg('sale-message',err.message);return;}
-      busy=true;$('sale-submit').disabled=true;msg('sale-message','Підготовка афіші…');let encoded;
+      busy=true;$('sale-submit').disabled=true;msg('sale-message','Підготовка зображення…');let encoded;
       try{const bytes=new Uint8Array(await file.arrayBuffer());let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));encoded=btoa(str);}
       catch{if(g===generation)msg('sale-message','Не вдалося прочитати афішу.');}
       finally{if(g===generation){busy=false;$('sale-submit').disabled=false;}}
