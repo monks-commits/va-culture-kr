@@ -74,7 +74,7 @@
     if(!res.ok){
       const err=new Error('HTTP_ERROR');err.status=res.status;
       // Only known intake error codes are shown. Never expose raw database errors.
-      if(rpc&&/\/admin_(review_application|connect_application|create_application_link|revoke_application_link|resolve_application)$/.test(path)){
+      if(rpc&&/\/admin_(review_application|connect_application|create_application_link|revoke_application_link|resolve_application|request_activation)$/.test(path)){
         try{const body=await res.json();if(typeof body.message==='string'&&/^VA_INTAKE_[A-Z_]+$/.test(body.message))err.intakeCode=body.message;}catch{}
       }
       throw err;
@@ -85,7 +85,7 @@
   }
   function rpc(name,params={}){
     if(!token||Date.now()>=expires)throw Error('EXPIRED');
-    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation'].includes(name))throw Error('NOT_ALLOWED');
     return request('/rest/v1/rpc/'+name,params,token,true);
   }
   function safeError(err, phase){
@@ -419,6 +419,8 @@
     if(busy||!isAdmin()||!directory)return;
     closeDirectoryForms();orgEdit=org?.id||null;$('organization-form').reset();
     msg('organization-heading',org?'Редагування організації':'Нова організація');$('organization-name').value=org?.name||'';$('organization-status').value=org?.status||'pending';
+    const district=$('organization-district');
+    if(district){setOptions(district,[['','Не вказано'],...directory.districts.map(d=>[d.code,d.name]),['citywide','Усе місто / без постійного майданчика']]);district.value=org?.district_citywide?'citywide':org?.district_code||'';}
     $('organization-types').replaceChildren();let group=null;
     for(const t of directory.types){
       if(group!==t.group_code){group=t.group_code;$('organization-types').append(make('h4',groupLabels[group]||group));}
@@ -436,9 +438,9 @@
     if(busy||!isAdmin()||!directory)return;
     closeDirectoryForms();venueEdit={org:org.id,id:v?.id||null};$('venue-form').reset();
     msg('venue-heading',v?'Редагування майданчика':'Новий майданчик');msg('venue-org',org.name);
-    setOptions($('venue-district'),directory.districts.map(d=>[d.code,d.name]));setOptions($('venue-type'),directory.venue_types.map(t=>[t.code,t.name]));
+    setOptions($('venue-district'),[['','Оберіть район'],...directory.districts.map(d=>[d.code,d.name])]);setOptions($('venue-type'),directory.venue_types.map(t=>[t.code,t.name]));
     $('venue-name').value=v?.name||'';$('venue-address').value=v?.address||'';$('venue-status').value=v?.status||'pending';
-    if(v){$('venue-district').value=v.district_code;$('venue-type').value=v.type_code;}
+    if(v){$('venue-district').value=v.district_code;$('venue-type').value=v.type_code;}else if(org.district_code){$('venue-district').value=org.district_code;}
     msg('venue-message','');flip('venue-form',true);
   }
   function openMember(org,m=null){
@@ -455,6 +457,7 @@
       const musicNames=(o.music_styles||[]).map(t=>directory.music_styles?.find(x=>x.code===t)?.name||t);
       if(search&&!(o.name+' '+names.join(' ')+' '+musicNames.join(' ')).toLocaleLowerCase('uk').includes(search))continue;
       const node=make('article');node.append(make('strong',o.name),make('p',(orgStatuses[o.status]||o.status)+' · '+(names.join(' · ')||'Напрями ще не задані'),'meta'));
+      if(o.district_code||o.district_citywide)node.append(make('p','Район діяльності: '+(o.district_citywide?'Усе місто / без постійного майданчика':directory.districts.find(x=>x.code===o.district_code)?.name||o.district_code),'meta'));
       if(musicNames.length)node.append(make('p','Музичні стилі: '+musicNames.join(' · '),'meta'));
       if(typeof o.is_public==='boolean')node.append(make('p',o.is_public?'Публічний показ дозволено':'Приховано з публічного каталогу','meta'));
       const bar=make('div',undefined,'hero-actions');
@@ -509,7 +512,7 @@
     const types=[...$('organization-types').querySelectorAll('input:checked')].map(x=>x.value);
     const styles=[...$('organization-styles').querySelectorAll('input:checked')].map(x=>x.value);
     if(types.length<1||types.length>10){msg('organization-message','Оберіть від 1 до 10 напрямів.');return;}
-    if(await mutation('admin_save_organization_v2',{p_city:'kr',p_org:orgEdit,p_name:$('organization-name').value.trim(),p_types:types,p_status:$('organization-status').value,p_music_styles:styles},'organization-message','Організацію збережено.')){closeDirectoryForms();directoryOffset=0;await loadDirectory('Організацію збережено.');await loadWorkspace();}
+    if(await mutation($('organization-district')?'admin_save_organization_v3':'admin_save_organization_v2',{p_city:'kr',p_org:orgEdit,p_name:$('organization-name').value.trim(),p_types:types,p_status:$('organization-status').value,p_music_styles:styles,...($('organization-district')?{p_district:$('organization-district').value||null}:{})},'organization-message','Організацію збережено.')){closeDirectoryForms();directoryOffset=0;await loadDirectory('Організацію збережено.');await loadWorkspace();}
   });
   $('venue-form').addEventListener('submit',async ev=>{
     ev.preventDefault();if(busy||!isAdmin()||!venueEdit)return;
@@ -536,7 +539,7 @@
     try{
       const [pending,approved]=await Promise.all(['pending','approved'].map(p_status=>rpc('admin_applications',{p_city:'kr',p_status,p_limit:1,p_offset:0})));
       if(g!==generation||epoch!==countEpoch)return;
-      setQueueCount('pending',pending?.total??null);setQueueCount('approved',approved?.total??null);
+      setQueueCount('pending',pending?.total??null);setQueueCount('approved',approved?.action_total??approved?.total??null);
       msg('intake-count-message','');
     }catch(err){
       if(g===generation&&epoch===countEpoch){setQueueCount('pending',null);setQueueCount('approved',null);msg('intake-count-message','Лічильники не оновлено. '+safeError(err,'rpc'));}
@@ -658,7 +661,7 @@
         const label=make('label','Правильний email представника','field');field=make('input');field.type='email';field.autocomplete='off';field.required=true;field.maxLength=254;field.placeholder='name@example.com';label.append(field);panel.append(label);
         const checkLabel=make('label',undefined,'check recovery-confirm');verified=make('input');verified.type='checkbox';
         checkLabel.append(verified,make('span','Підтверджую, що нова адреса належить перевіреному представнику організації.'));panel.append(checkLabel);
-        panel.append(make('p','Схвалення організації збережеться. Доступ буде призначено лише окремою дією після перевірки акаунта сервером.','meta'));
+        panel.append(make('p','Схвалення організації збережеться. Попереднє посилання не надасть доступу; надішліть новий лист після виправлення.','meta'));
       }else{
         panel.append(make('p','Заявка перейде до історії. Організація, її дані й раніше призначені права не зміняться.','meta'));
       }
@@ -672,10 +675,10 @@
         if(reason.length<3||reason.length>500){local.textContent='Вкажіть причину (3–500 символів).';return;}
         if(!correct&&!confirm('Закрити цю заявку без надання доступу? Організація залишиться.'))return;
         intakeAction('admin_resolve_application',{p_id:a.id,p_action:mode,p_expected_email:a.email,p_email:next,p_reason:reason},
-          correct?'Email виправлено. Підключіть акаунт представника.':'Заявку закрито без підключення.',r=>{
+          correct?'Email виправлено. Надішліть нове посилання для активації.':'Заявку закрито без підключення.',r=>{
             if(correct){
               if(r?.status!=='approved'||r.email!==next||r.organization_id!==a.organization_id)throw Error('BAD_RESPONSE');
-              advanceApplication(a,'approved',{email:r.email});
+              advanceApplication(a,'approved',{email:r.email,activation_status:'cancelled'});
             }else{
               if(r?.status!=='rejected')throw Error('BAD_RESPONSE');
               advanceApplication(a,'rejected',{organization_id:null,review_note:r.review_note});
@@ -710,15 +713,19 @@
       const card=make('article',undefined,'directory-card intake-card'),typeNames=a.types.map(t=>directory?.types.find(x=>x.code===t)?.name||t);
       if(a.id===flowId)card.className+=' intake-current';
       const headline=make('div',undefined,'intake-card-heading');
+      const activationLabels={unrequested:'Потрібно надіслати лист',queued:'Лист у черзі',sending:'Надсилаємо лист',failed:'Повторна спроба автоматично',sent:'Лист прийнято поштовим сервісом · очікуємо учасника',blocked:'Потрібна перевірка акаунта',needs_review:'Не вдалося надіслати · потрібна дія',cancelled:'Потрібне нове посилання',connected:'Кабінет активовано'};
+      const activationState=a.activation_status||'unrequested';
       headline.append(make('h3',a.organization_name),make('p',intakeLabels[a.status]+' · '+localDateTime(a.created_at),'meta'));
       card.append(headline);
+      if(a.status==='approved')card.append(make('p',activationLabels[activationState]||'Перевірте стан активації','meta'));
       if(!flowId){
         card.className+=' intake-list-row';
-        const labels={pending:'Розглянути заявку →',approved:'Надати доступ →',connected:'Переглянути результат →',rejected:'Переглянути заявку →'};
+        const labels={pending:'Розглянути заявку →',approved:'Стан доступу →',connected:'Переглянути результат →',rejected:'Переглянути заявку →'};
         card.append(button(labels[a.status]||'Відкрити заявку →',()=>selectApplication(a),['pending','approved'].includes(a.status)?'action':'action secondary'));
         $('intake-list').append(card);continue;
       }
       card.append(make('p',typeNames.join(' · ')),make('p',cooperationNames[a.cooperation]||a.cooperation),
+        make('p','Район діяльності: '+(a.district_citywide?'Усе місто / без постійного майданчика':a.district_name||'Не вказано'),'meta'),
         make('p',a.representative_name+' · '+a.position,'meta'),make('p',a.email,'intake-email'));
       if(a.website)card.append(make('p',a.website,'meta'));if(a.notes)card.append(make('p',a.notes));
       if(a.review_note)card.append(make('p','Рішення: '+a.review_note,'meta'));
@@ -733,11 +740,11 @@
         if(matches.length===1)card.append(make('p','Знайдено організацію з такою назвою. Перевірте, чи це той самий учасник.','meta'));
         const note=make('textarea');note.maxLength=1000;note.rows=2;note.placeholder='Коментар адміністратора (для відхилення — обов’язково)';note.setAttribute('aria-label','Коментар адміністратора');card.append(note);
         const buttons=make('div',undefined,'hero-actions');
-        buttons.append(button('Схвалити та перейти до доступу →',()=>{
+        buttons.append(button('Схвалити заявку →',()=>{
           if(!confirm('Підтверджуєте, що перевірили представника та організацію? Публічний доступ не відкривається.'))return;
-          intakeAction('admin_review_application',{p_id:a.id,p_decision:'approve',p_note:note.value.trim()||null,p_existing_org:select.value||null},'Заявку схвалено. Надайте доступ представнику.',async r=>{
+          intakeAction('admin_review_application',{p_id:a.id,p_decision:'approve',p_note:note.value.trim()||null,p_existing_org:select.value||null},'Заявку схвалено. Лист для активації надсилається автоматично.',async r=>{
             if(r?.status!=='approved'||typeof r.organization_id!=='string')throw Error('BAD_RESPONSE');
-            advanceApplication(a,'approved',{organization_id:r.organization_id,review_note:note.value.trim()||null});
+            advanceApplication(a,'approved',{organization_id:r.organization_id,review_note:note.value.trim()||null,activation_status:'queued'});
             directoryOffset=0;await loadDirectory();return true;
           },status);
         },'action'),button('Відхилити',()=>{
@@ -752,18 +759,31 @@
         if(blocked){
           card.append(make('p','Це email адміністратора міста. Виправте його на окремий email представника або закрийте помилкову заявку. Створювати нову організацію не потрібно.','intake-warning'));
         }else{
-          card.append(make('p','Підключіть окремий підтверджений акаунт за вказаним email. Якщо акаунт ще не створено, підготуйте його в Auth.','meta'));
-          card.append(button('Підключити акаунт →',()=>{
-            if(!confirm('Призначити доступ редактора підтвердженому акаунту '+a.email+'?'))return;
-            intakeAction('admin_connect_application',{p_id:a.id},'Представника підключено.',async r=>{
-              if(r?.status==='account_required'){
-                const m='Обліковий запис ще не підтверджено або не створено. Після його підготовки повторіть цей крок.';
-                msg('intake-message',m);status.textContent=m;return false;
-              }
-              if(r?.status!=='connected')throw Error('BAD_RESPONSE');
-              advanceApplication(a,'connected');await loadDirectory();return true;
-            },status);
-          },'action'));
+          const canRequest=['unrequested','cancelled','blocked','needs_review'].includes(activationState);
+          const canResend=activationState==='sent'&&Date.now()-Date.parse(a.activation_sent_at)>=300000;
+          const activationMessages={
+            unrequested:'Цю заявку схвалили до автоматизації. Надішліть персональне запрошення одним натисканням.',
+            cancelled:'Адресу виправлено. Надішліть новий лист представнику.',
+            queued:'Система сама підготує акаунт і надішле персональний лист.',
+            sending:'Система надсилає запрошення. Додаткових дій не потрібно.',
+            failed:'Система повторить спробу автоматично. Оновіть стан пізніше.',
+            sent:'Представник отримує персональне посилання та самостійно встановлює пароль. Доступ завершиться після активації.',
+            blocked:'Обліковий запис не відповідає умовам доступу. Перевірте email або виправте заявку.',
+            needs_review:'Автоматичні спроби вичерпано. Перевірте причину та повторіть відправлення.'
+          };
+          card.append(make('p',activationMessages[activationState]||'Оновіть стан заявки.','meta'));
+          if(a.activation_error&&['blocked','needs_review','failed'].includes(activationState))card.append(make('p','Код: '+a.activation_error,'meta'));
+          if(canRequest||canResend){
+            const retry=['blocked','needs_review','sent'].includes(activationState);
+            card.append(button(retry?'Повторити лист →':'Надіслати доступ →',()=>{
+              if(retry&&!confirm('Повторити запрошення? Попереднє посилання може втратити чинність.'))return;
+              intakeAction('admin_request_activation',{p_id:a.id,p_expected_email:a.email,p_retry:retry},'Стан активації оновлено.',r=>{
+                if(!r||!['queued','sending','failed','sent','blocked','needs_review','cancelled'].includes(r.status))throw Error('BAD_RESPONSE');
+                advanceApplication(a,'approved',{activation_status:r.status});return true;
+              },status);
+            },'action'));
+          }
+
         }
         card.append(recoveryControls(a,status,blocked));
       }else if(a.status==='connected'){
@@ -782,7 +802,7 @@
     try{
       const data=await rpc('admin_applications',{p_city:'kr',p_status:$('intake-status').value,p_limit:INTAKE_PAGE_SIZE,p_offset:intakeOffset});
       if(g!==generation)return;if(!data||!Array.isArray(data.applications)||!Array.isArray(data.invites))throw Error('BAD_RESPONSE');
-      intake=data;setQueueCount($('intake-status').value,data.total);renderIntake();syncIntakeSteps();msg('intake-message',(typeof success==='string'&&success?success+' ':'')+'Заявок: '+data.total+'.');
+      intake=data;setQueueCount($('intake-status').value,$('intake-status').value==='approved'?(data.action_total??data.total):data.total);renderIntake();syncIntakeSteps();msg('intake-message',(typeof success==='string'&&success?success+' ':'')+'Заявок: '+data.total+'.');
     }catch(err){if(g===generation){intake=null;$('intake-list').replaceChildren();$('intake-invites').replaceChildren();msg('intake-message','Черга недоступна. Перевірте міграцію 008. '+safeError(err,'rpc'));}}
     finally{if(g===generation){if(!internal){intakeBusy=false;$('intake-status').disabled=false;}$('intake-refresh').disabled=false;}}
   }

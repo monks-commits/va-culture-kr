@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://lyvdrqilglqwkmajmbai.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<title>Активація кабінету учасника — VA</title>
+<link rel="stylesheet" href="../shared/styles.css?v=014">
+<link rel="stylesheet" href="../pilot/pilot.css?v=022">
+<link rel="stylesheet" href="activate.css?v=026">
+<script defer src="../pilot/config.js"></script>
+<script defer src="activate.js?v=026"></script>
+</head>
+<body>
+<header class="site-header"><div class="wrap header-inner"><a class="brand" href="../index.html"><span class="mark">VA</span><span>Культурний простір<br>Кривого Рогу</span></a></div></header>
+<main class="wrap activation-page">
+<section class="workspace-panel">
+<h1>Активація кабінету</h1>
+<p id="activation-message" role="status">Перевіряємо посилання…</p>
+<form id="activation-form" hidden>
+<div class="field"><label for="new-password">Придумайте пароль</label><input type="password" id="new-password" autocomplete="new-password" minlength="12" maxlength="72" required></div>
+<div class="field"><label for="confirm-password">Повторіть пароль</label><input type="password" id="confirm-password" autocomplete="new-password" minlength="12" maxlength="72" required></div>
+<p class="meta">Не менше 12 символів. Не використовуйте пароль від своєї пошти.</p>
+<button class="action" id="activate-button" type="submit">Активувати кабінет</button>
+</form>
+<div id="activation-done" hidden><p class="activation-success">✓ Кабінет активовано</p><p>Увійдіть за своїм email та новим паролем.</p><a class="action" href="../pilot/participant.html">Увійти до кабінету</a></div>
+<a class="activation-back" href="../pilot/participant.html">Вхід для зареєстрованих учасників</a>
+</section>
+</main>
+</body>
+</html>

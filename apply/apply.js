@@ -36,7 +36,10 @@
   config=readConfig();
   const data=await rpc('application_form',{p_token:token});
   if(!data?.available){status.textContent=token===null?'Прийом заявок тимчасово недоступний. Спробуйте пізніше.':'Це запрошення більше не діє або вичерпано ліміт заявок. Зверніться до адміністратора VA.';return;}
-  if(!Array.isArray(data.types)||!Array.isArray(data.music_styles))throw Error('BAD_RESPONSE');
+  if(!Array.isArray(data.types)||!Array.isArray(data.music_styles)||!Array.isArray(data.districts)||data.districts.length!==7)throw Error('BAD_RESPONSE');
+  const district=$('application-district');
+  for(const d of data.districts){const option=document.createElement('option');option.value=d.code;option.textContent=d.name;district.append(option);}
+  const citywide=document.createElement('option');citywide.value='citywide';citywide.textContent='Усе місто / без постійного майданчика';district.append(citywide);
   const names={culture:'Культурні установи',education:'Мистецька освіта',creative:'Творчі учасники',professional:'Професійні послуги',media:'Медіа та спільноти'};
   for(const [key,label] of Object.entries(names)){
     const group=document.createElement('div');group.className='directory-type-group';
@@ -52,7 +55,8 @@
    ev.preventDefault();if(busy)return;
    const types=checked('application-types');
    if(types.length<1||types.length>10){message.textContent='Оберіть від 1 до 10 напрямів діяльності.';return;}
-   const payload={organization_name:$('application-name').value.trim(),types,music_styles:checked('application-styles'),
+   if(!$('application-district').value){message.textContent='Оберіть район діяльності.';return;}
+   const payload={district_code:$('application-district').value,organization_name:$('application-name').value.trim(),types,music_styles:checked('application-styles'),
       representative_name:$('application-representative').value.trim(),position:$('application-position').value.trim(),email:$('application-email').value.trim(),
       cooperation:$('application-cooperation').value,website:$('application-site').value.trim(),notes:$('application-notes').value.trim(),consent:$('application-consent').checked};
    busy=true;submit.disabled=true;message.textContent='Надсилаємо…';
