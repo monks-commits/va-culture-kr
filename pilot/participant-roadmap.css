@@ -1,0 +1,42 @@
+/* Participant-only planned capabilities. No module has a click handler or authorization. */
+body[data-entry=participant] .pilot .va-participant-roadmap{
+  margin:24px 0 0;padding:20px 0 0;border-top:1px solid var(--line);
+}
+body[data-entry=participant] .pilot .va-participant-roadmap h2{margin:0 0 5px}
+body[data-entry=participant] .pilot .va-participant-roadmap>.meta{margin:0 0 14px;max-width:780px}
+body[data-entry=participant] .pilot .va-module-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
+}
+body[data-entry=participant] .pilot .va-locked-module,
+body[data-entry=participant] .pilot .va-locked-module:disabled{
+  display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;
+  min-height:105px;text-align:left;padding:12px 14px;border-radius:5px;
+  border:1px solid #d9d5cb;border-left:3px solid #b6b0a4;
+  background:#f1efe8;color:#57554f;opacity:1;cursor:not-allowed;
+  font-family:inherit;line-height:1.25;box-shadow:none;
+}
+body[data-entry=participant] .pilot .va-locked-module strong{
+  font-size:14px;line-height:1.3;overflow-wrap:anywhere;font-weight:650;
+}
+body[data-entry=participant] .pilot .va-locked-module small{
+  color:#6f6a60;font-size:12px;line-height:1.35;overflow-wrap:anywhere;
+}
+body[data-entry=participant] .pilot .va-module-status{
+  display:inline-flex;align-items:center;gap:5px;margin-top:auto;padding:4px 0 0;
+  color:#726c61;font-size:11px;line-height:1.25;font-weight:600;
+}
+body[data-entry=participant] .pilot .va-module-status::before{
+  content:"";display:inline-block;flex:none;width:7px;height:7px;border-radius:100%;background:#9a9386;
+}
+body[data-entry=participant] .pilot #participant-profile-planned{min-height:82px}
+@media(max-width:850px){
+  body[data-entry=participant] .pilot .va-module-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  body[data-entry=participant] .pilot .va-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body[data-entry=participant] .pilot .va-participant-roadmap{margin-top:20px;padding-top:16px}
+  body[data-entry=participant] .pilot .va-locked-module{padding:11px}
+}
+@media(max-width:350px){
+  body[data-entry=participant] .pilot .va-module-grid{grid-template-columns:1fr}
+}

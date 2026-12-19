@@ -10,8 +10,9 @@
 <title>Кабінет учасника — VA Культурний простір</title>
 <link rel="stylesheet" href="../shared/styles.css?v=011">
 <link rel="stylesheet" href="pilot.css?v=022">
+<link rel="stylesheet" href="participant-roadmap.css?v=024">
 <script defer src="config.js"></script>
-<script defer src="pilot.js?v=022"></script>
+<script defer src="pilot.js?v=023"></script>
 </head>
 <body data-entry="participant" data-cabinet="login">
 <div class="demo-bar" id="cabinet-bar">VA · Кабінет учасника</div>
@@ -65,7 +66,29 @@
 <button id="nav-directory" class="dashboard-action" type="button" hidden><strong>Учасники та майданчики</strong><small>Довідник, представники, показ на сайті</small></button>
 <button id="nav-events" class="dashboard-action" type="button" hidden><strong id="nav-events-title">Події</strong><small id="nav-events-note">Перегляд та робота з подіями</small></button>
 <button id="nav-catalog" class="dashboard-action" type="button" hidden><strong>Переглянути афішу</strong><small>Внутрішній перегляд</small></button>
+<button id="participant-profile-planned" class="dashboard-action va-locked-module" type="button" disabled>
+<strong>Профіль та майданчики</strong><small>Відомості про організацію</small><span class="va-module-status">Готується</span></button>
 </div>
+<section class="va-participant-roadmap" aria-labelledby="va-roadmap-heading">
+<h2 id="va-roadmap-heading">Додаткові можливості</h2>
+<p class="meta">Нові сервіси відкриватимуться поступово. Підключення — окремо для вашої організації.</p>
+<div class="va-module-grid">
+<button id="participant-module-audience" class="va-locked-module" type="button" disabled>
+<strong>Клієнтська база</strong><small>Власна аудиторія</small><span class="va-module-status">Не підключено</span></button>
+<button id="participant-module-advertising" class="va-locked-module" type="button" disabled>
+<strong>Рекламний відділ</strong><small>Самостійні рекламні кампанії</small><span class="va-module-status">Не підключено</span></button>
+<button id="participant-module-distribution" class="va-locked-module" type="button" disabled>
+<strong>Розповсюдження</strong><small>Запрошення та реєстрації</small><span class="va-module-status">Не підключено</span></button>
+<button id="participant-module-analytics" class="va-locked-module" type="button" disabled>
+<strong>Аналітика</strong><small>Результати та ефективність</small><span class="va-module-status">Не підключено</span></button>
+<button id="participant-module-service-market" class="va-locked-module" type="button" disabled>
+<strong>Магазин послуг VA</strong><small>Підключення інструментів</small><span class="va-module-status">Не підключено</span></button>
+<button id="participant-module-finance" class="va-locked-module" type="button" disabled>
+<strong>Фінансовий кабінет</strong><small>Баланс та розрахунки</small><span class="va-module-status">Не підключено</span></button>
+<button id="participant-module-school" class="va-locked-module" type="button" disabled>
+<strong>Школа маркетингу</strong><small>Безоплатне навчання</small><span class="va-module-status">Не підключено</span></button>
+</div>
+</section>
 </nav>
 <section id="intake-panel" class="section" hidden>
 <div class="intake-toolbar"><button id="intake-back" class="action secondary" type="button" hidden>← До списку</button><button id="intake-refresh" class="action secondary" type="button">Оновити</button></div>
@@ -150,5 +173,5 @@
 
 <noscript><p class="notice">Для входу потрібен JavaScript.</p></noscript>
 </main>
-<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Кабінет учасника · 0.22</p><a href="../index.html">На головну</a></div></footer>
+<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Кабінет учасника · 0.24</p><a href="../index.html">На головну</a></div></footer>
 </body></html>
