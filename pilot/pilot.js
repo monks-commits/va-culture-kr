@@ -6,6 +6,7 @@
   // The city overview is an optional UI enhancement. Participant and old city
   // markup keep their original behavior; no permissions are added here.
   const cityOverview=onlyCity&&!!$('admin-count-org');
+  const cityServiceRoadmap=cityOverview&&!!$('admin-services-planned');
   function cityMetric(id,value,note){
     if(!cityOverview)return;
     const valid=value!==null&&value!==''&&Number.isSafeInteger(Number(value))&&Number(value)>=0;
@@ -123,6 +124,7 @@
     flip('nav-events',true);flip('nav-catalog',isModerator());flip('nav-new-event',writableOrgs().length>0);$('nav-new-event').disabled=true;
     if(isAdmin()){
       if(cityOverview){flip('admin-queue-cards',true);flip('admin-org-card',true);}
+      if(cityServiceRoadmap)flip('admin-services-planned',true);
       flip('admin-directory-panel',true);flip('intake-panel',true);
       flip('nav-intake',true);flip('nav-directory',true);flip('nav-new-organization',true);$('nav-new-organization').disabled=true;
     }
@@ -202,6 +204,7 @@
   function resetWorkspace(){
     if(cityOverview){
       flip('admin-queue-cards',false);flip('admin-org-card',false);
+      if(cityServiceRoadmap)flip('admin-services-planned',false);
       cityMetric('org',null,'У довіднику міста');cityMetric('venues',null,'Доступні для подій');
     }
     rights=null;options=null;selectedDraft=null;selectedReview=null;busy=false;resetDirectory();
@@ -456,6 +459,10 @@
       if(typeof o.is_public==='boolean')node.append(make('p',o.is_public?'Публічний показ дозволено':'Приховано з публічного каталогу','meta'));
       const bar=make('div',undefined,'hero-actions');
       bar.append(button('Редагувати',()=>openOrganization(o)),button('+ Майданчик',()=>openVenue(o)),button('+ Представник',()=>openMember(o)));
+      // The organization-level entry is visible but deliberately disabled.
+      // No entitlement or financial handlers, reads, or writes are added.
+      if(cityServiceRoadmap){const service=make('button','Сервіси VA · готується','action secondary admin-org-services');service.type='button';service.disabled=true;bar.append(service);}
+
       if(typeof o.is_public==='boolean'&&(o.is_public||(o.status==='active'&&o.types.length)))bar.append(visibilityButton('organization',o));
       node.append(bar);
       node.append(make('p','Майданчики: '+o.venues.length,'meta'));

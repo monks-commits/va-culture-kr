@@ -120,3 +120,21 @@ body[data-entry="city"] .pilot .flight-deck{background:#101c2a}
   body[data-entry="city"] .admin-metrics{grid-template-columns:1fr}
   body[data-entry="city"] .admin-tab{flex:1 1 100%}
 }
+
+/* Reserved service administration. Closed until backed by verified modules. */
+body[data-entry="city"] .admin-services-planned{margin-top:18px}
+body[data-entry="city"] .admin-services-planned h2{margin-bottom:6px}
+body[data-entry="city"] .admin-services-planned>.meta{margin-bottom:14px}
+body[data-entry="city"] .admin-service-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+body[data-entry="city"] .pilot .admin-service-planned:disabled{
+  display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;min-width:0;
+  min-height:110px;padding:13px 14px;background:#142335;color:#bfccdb;border:1px solid #35495e;
+  border-left:3px solid #586c81;border-radius:6px;cursor:not-allowed;opacity:1;line-height:1.25;font:inherit;
+}
+body[data-entry="city"] .admin-service-planned strong{font-size:14px;font-weight:650;overflow-wrap:anywhere}
+body[data-entry="city"] .admin-service-planned small{font-size:12px;color:#a2b4c7;line-height:1.4;overflow-wrap:anywhere}
+body[data-entry="city"] .admin-service-status{font-size:11px;color:#a4b6c8;display:flex;align-items:center;gap:5px;margin-top:auto;padding-top:3px}
+body[data-entry="city"] .admin-service-status::before{content:"";width:7px;height:7px;background:#71889c;border-radius:50%;flex:none}
+body[data-entry="city"] .pilot .admin-org-services:disabled{cursor:not-allowed;opacity:.7;background:#17293a;color:#b1c0cd;border-color:#415568}
+@media(max-width:850px){body[data-entry="city"] .admin-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:350px){body[data-entry="city"] .admin-service-grid{grid-template-columns:1fr}}
