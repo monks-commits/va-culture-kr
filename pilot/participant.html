@@ -12,7 +12,8 @@
 <link rel="stylesheet" href="pilot.css?v=022">
 <link rel="stylesheet" href="participant-roadmap.css?v=024">
 <script defer src="config.js"></script>
-<script defer src="pilot.js?v=023"></script>
+<script defer src="pilot.js?v=027"></script>
+<link rel="stylesheet" href="profile.css?v=027">
 </head>
 <body data-entry="participant" data-cabinet="login">
 <div class="demo-bar" id="cabinet-bar">VA · Кабінет учасника</div>
@@ -66,8 +67,7 @@
 <button id="nav-directory" class="dashboard-action" type="button" hidden><strong>Учасники та майданчики</strong><small>Довідник, представники, показ на сайті</small></button>
 <button id="nav-events" class="dashboard-action" type="button" hidden><strong id="nav-events-title">Події</strong><small id="nav-events-note">Перегляд та робота з подіями</small></button>
 <button id="nav-catalog" class="dashboard-action" type="button" hidden><strong>Переглянути афішу</strong><small>Внутрішній перегляд</small></button>
-<button id="participant-profile-planned" class="dashboard-action va-locked-module" type="button" disabled>
-<strong>Профіль та майданчики</strong><small>Відомості про організацію</small><span class="va-module-status">Готується</span></button>
+<button id="nav-profile" class="dashboard-action" type="button" hidden><strong>Профіль та майданчики</strong><small>Відомості про учасника та місця проведення подій</small></button>
 </div>
 <section class="va-participant-roadmap" aria-labelledby="va-roadmap-heading">
 <h2 id="va-roadmap-heading">Додаткові можливості</h2>
@@ -107,6 +107,36 @@
 <div id="intake-queue" class="field"><label for="intake-status">Історія заявок</label><select id="intake-status"><option value="pending">Очікують розгляду</option><option value="approved">Схвалені, очікують доступу</option><option value="connected">Підключені</option><option value="rejected">Відхилені</option></select></div>
 <div id="intake-list"></div>
 <div id="intake-paging" class="hero-actions"><button id="intake-prev" class="action secondary" type="button">Попередні</button><button id="intake-next" class="action secondary" type="button">Наступні</button><span id="intake-page-label" class="meta"></span></div></div>
+</section>
+<section id="profile-panel" class="section" hidden>
+<div class="section-head"><h2>Профіль та майданчики</h2><button id="profile-refresh" class="action secondary" type="button">Оновити</button></div>
+<p id="profile-message" class="operation-status" role="status" aria-live="polite"></p>
+<div id="profile-participant-view" hidden>
+<div id="profile-current"></div>
+<form id="profile-form" class="draft-form" hidden>
+<h3 id="profile-form-heading">Редагування</h3>
+<div class="field"><label for="profile-name">Назва</label><input id="profile-name" minlength="2" maxlength="200" required></div>
+<div class="field"><label for="profile-district">Район</label><select id="profile-district" required></select></div>
+<div id="profile-org-fields">
+<fieldset><legend>Напрями діяльності (від 1 до 10)</legend><div id="profile-types" class="directory-types"></div></fieldset>
+<fieldset><legend>Музичні стилі (за потреби)</legend><div id="profile-styles" class="directory-types"></div></fieldset>
+</div>
+<div id="profile-venue-fields" hidden>
+<div class="field"><label for="profile-venue-type">Тип майданчика</label><select id="profile-venue-type"></select></div>
+<div class="field"><label for="profile-address">Адреса (необов’язково)</label><input id="profile-address" maxlength="500"></div>
+</div>
+<p class="meta">Дані набудуть чинності після схвалення адміністратором.</p>
+<div class="hero-actions"><button id="profile-submit" class="action" type="submit">Надіслати на модерацію</button><button id="profile-cancel-form" class="action secondary" type="button">Скасувати</button></div>
+</form>
+<div class="section-head"><h3>Мої майданчики</h3><button id="profile-new-venue" class="action secondary" type="button" hidden>+ Додати майданчик</button></div>
+<div id="profile-venues"></div>
+<h3>Запити та рішення</h3>
+</div>
+<div id="profile-admin-view" hidden>
+<div class="field"><label for="profile-filter">Стан запиту</label><select id="profile-filter"><option value="pending">Очікують розгляду</option><option value="approved">Схвалені</option><option value="returned">Повернені</option><option value="cancelled">Скасовані</option></select></div>
+</div>
+<div id="profile-requests"></div>
+<div id="profile-paging" class="hero-actions" hidden><button id="profile-prev" class="action secondary" type="button">Попередні</button><button id="profile-next" class="action secondary" type="button">Наступні</button><span id="profile-page" class="meta"></span></div>
 </section>
 <section id="admin-directory-panel" class="section" hidden>
 <div class="section-head"><h2>Учасники простору</h2><button id="directory-refresh" class="action secondary" type="button">Оновити</button></div>
@@ -173,5 +203,5 @@
 
 <noscript><p class="notice">Для входу потрібен JavaScript.</p></noscript>
 </main>
-<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Кабінет учасника · 0.24</p><a href="../index.html">На головну</a></div></footer>
+<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Кабінет учасника · 0.27</p><a href="../index.html">На головну</a></div></footer>
 </body></html>

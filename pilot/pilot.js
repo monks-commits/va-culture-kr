@@ -5,6 +5,7 @@
   const onlyCity=entry==='city',onlyParticipant=entry==='participant';
   // The city overview is an optional UI enhancement. Participant and old city
   // markup keep their original behavior; no permissions are added here.
+  const profileEnabled=!!$('profile-panel')&&!!$('nav-profile');
   const cityOverview=onlyCity&&!!$('admin-count-org');
   const cityServiceRoadmap=cityOverview&&!!$('admin-services-planned');
   function cityMetric(id,value,note){
@@ -77,6 +78,9 @@
       if(rpc&&/\/admin_(review_application|connect_application|create_application_link|revoke_application_link|resolve_application|request_activation)$/.test(path)){
         try{const body=await res.json();if(typeof body.message==='string'&&/^VA_INTAKE_[A-Z_]+$/.test(body.message))err.intakeCode=body.message;}catch{}
       }
+      if(rpc&&/\/(participant_(submit|cancel)_directory|admin_review_directory)$/.test(path)){
+        try{const data=await res.json();if(typeof data.message==='string'&&/^VA_DIRECTORY_[A-Z_]+$/.test(data.message))err.directoryCode=data.message;}catch{}
+      }
       throw err;
     }
     if(res.status===204)return null;
@@ -85,7 +89,7 @@
   }
   function rpc(name,params={}){
     if(!token||Date.now()>=expires)throw Error('EXPIRED');
-    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory'].includes(name))throw Error('NOT_ALLOWED');
     return request('/rest/v1/rpc/'+name,params,token,true);
   }
   function safeError(err, phase){
@@ -129,9 +133,10 @@
       flip('nav-intake',true);flip('nav-directory',true);flip('nav-new-organization',true);$('nav-new-organization').disabled=true;
     }
     flip('cabinet-nav',true);
+    if(profileEnabled)flip('nav-profile',w.kind==='participant'||isAdmin());
     try{
       await loadWorkspace();
-      if(g===generation&&isAdmin()){await Promise.all([loadDirectory(),refreshQueueCounts()]);}
+      if(g===generation&&isAdmin()){await Promise.all([loadDirectory(),refreshQueueCounts(),refreshProfileCount()]);}
     }finally{
       if(g===generation){workspaceLoading=false;$('refresh-context').disabled=false;$('workspace-select').disabled=false;}
     }
@@ -207,7 +212,7 @@
       if(cityServiceRoadmap)flip('admin-services-planned',false);
       cityMetric('org',null,'У довіднику міста');cityMetric('venues',null,'Доступні для подій');
     }
-    rights=null;options=null;selectedDraft=null;selectedReview=null;busy=false;resetDirectory();
+    rights=null;options=null;selectedDraft=null;selectedReview=null;busy=false;resetDirectory();resetProfile();
     flip('draft-form',false);flip('editor-panel',false);flip('review-panel',false);flip('catalog-panel',false);
     $('draft-form').reset();$('review-note').value='';$('sessions').replaceChildren();$('catalog-list').replaceChildren();
     msg('draft-message','');msg('review-message','');msg('catalog-message','');
@@ -878,7 +883,197 @@
     $('nav-events').addEventListener('click',()=>{if(rights&&!busy&&!intakeBusy)openDialog('read-panel');});
     $('nav-catalog').addEventListener('click',()=>{if(isModerator()&&!busy&&!intakeBusy){openDialog('catalog-panel');$('catalog').click();}});
   }
+  // Participant profile / venue requests use separate protected RPCs.
+  // They never write the public catalog until an administrator approves.
+  let profileData=null,profileEdit=null,profileOffset=0,profileSeq=0;
+  const profileStates={pending:'На модерації',approved:'Схвалено',returned:'На доопрацюванні',cancelled:'Скасовано'};
+  const profileErrors={
+    VA_DIRECTORY_INVALID:'Перевірте назву, район та обрані напрями.',
+    VA_DIRECTORY_STALE:'Дані або стан запиту змінилися. Оновіть список. Якщо запит застарів, поверніть або скасуйте його та подайте зміни повторно.',
+    VA_DIRECTORY_PENDING:'Для цієї картки вже є запит на модерації.',
+    VA_DIRECTORY_UNCHANGED:'Дані не змінилися.',
+    VA_DIRECTORY_DUPLICATE:'Назва або майданчик уже є в довіднику.',
+    VA_DIRECTORY_LIMIT:'Забагато запитів за останню годину. Спробуйте пізніше.'
+  };
+  const profileOrg=()=>activeWorkspace?.kind==='participant'?activeWorkspace.record.id:null;
+  const profileCanWrite=()=>!!profileData?.can_write&&writableOrgs().some(o=>o.id===profileOrg());
+  function profileClearForm(){
+    profileEdit=null;
+    if(!profileEnabled)return;
+    flip('profile-form',false);$('profile-form').reset();
+    $('profile-types').replaceChildren();$('profile-styles').replaceChildren();
+  }
+  function resetProfile(){
+    if(!profileEnabled)return;
+    profileSeq++;profileData=null;profileOffset=0;profileClearForm();
+    for(const id of ['profile-current','profile-venues','profile-requests'])$(id).replaceChildren();
+    for(const id of ['profile-panel','profile-participant-view','profile-admin-view','profile-paging','profile-new-venue','nav-profile'])flip(id,false);
+    $('profile-filter').value='pending';$('profile-refresh').disabled=false;$('profile-submit').disabled=false;
+    msg('profile-message','');
+    if(onlyCity)msg('nav-profile','Зміни профілів');
+  }
+  function profileCount(data){
+    if(onlyCity&&isAdmin()&&Number.isSafeInteger(Number(data?.pending_total)))msg('nav-profile','Зміни профілів ('+data.pending_total+')');
+  }
+  async function refreshProfileCount(){
+    if(!profileEnabled||!isAdmin())return;
+    const g=generation;
+    try{const data=await rpc('admin_directory_changes',{p_city:'kr',p_status:'pending',p_limit:1,p_offset:0});if(g===generation)profileCount(data);}
+    catch{if(g===generation)msg('nav-profile','Зміни профілів');}
+  }
+  function profileLabel(list,code){
+    return code==='citywide'?'Усе місто / без постійного майданчика':((list||[]).find(t=>t.code===code)?.name||code||'Не вказано');
+  }
+  function profileValues(parent,data,kind){
+    if(!data){parent.append(make('p','Новий майданчик','meta'));return;}
+    const value=(k,v)=>{const p=make('p');p.append(make('strong',k+': '),make('span',v||'Не вказано'));parent.append(p);};
+    value('Назва',data.name);value('Район',profileLabel(profileData?.districts,data.district));
+    if(kind==='profile'){
+      value('Напрями',(data.types||[]).map(x=>profileLabel(profileData?.types,x)).join(', '));
+      if(data.music_styles?.length)value('Музичні стилі',data.music_styles.map(x=>profileLabel(profileData?.music_styles,x)).join(', '));
+    }else{
+      value('Тип',profileLabel(profileData?.venue_types,data.type));value('Адреса',data.address);
+    }
+    if(typeof data.is_public==='boolean')value('Показ на сайті',data.is_public?'Відкрито':'Приховано');
+    if(data.status)value('Статус',orgStatuses[data.status]||data.status);
+  }
+  function profilePending(kind,id){
+    return (profileData?.requests||[]).some(r=>r.status==='pending'&&r.kind===kind&&(r.venue_id||null)===(id||null));
+  }
+  function profileChecks(id,list,selected,grouped){
+    const box=$(id);box.replaceChildren();let group=null;
+    for(const t of list||[]){
+      if(grouped&&group!==t.group_code){group=t.group_code;box.append(make('h4',groupLabels[group]||group));}
+      const label=make('label'),check=make('input');check.type='checkbox';check.value=t.code;check.checked=(selected||[]).includes(t.code);
+      label.append(check,make('span',t.name));box.append(label);
+    }
+  }
+  function profileOpenForm(kind,id=null,previous=null){
+    if(!profileCanWrite()||busy||profilePending(kind,id))return;
+    const record=kind==='profile'?profileData.profile:profileData.venues.find(v=>v.id===id);
+    if(id&&!record)return;
+    const baseline=record?{...record}:null;if(baseline)delete baseline.id;
+    profileEdit={kind,id,baseline};
+    const values=previous||baseline||{};
+    msg('profile-message','');msg('profile-form-heading',kind==='profile'?'Редагування профілю':id?'Редагування майданчика':'Новий майданчик');
+    $('profile-name').value=values.name||'';
+    setOptions($('profile-district'),[['','Оберіть район'],...profileData.districts.map(d=>[d.code,d.name]),...(kind==='profile'?[['citywide','Усе місто / без постійного майданчика']]:[])]);
+    const def=profileData.profile?.district;
+    $('profile-district').value=values.district||(kind==='venue'&&def!=='citywide'?def:'')||'';
+    flip('profile-org-fields',kind==='profile');flip('profile-venue-fields',kind==='venue');
+    $('profile-venue-type').required=kind==='venue';$('profile-venue-type').disabled=kind!=='venue';
+    if(kind==='profile'){
+      profileChecks('profile-types',profileData.types,values.types,true);profileChecks('profile-styles',profileData.music_styles,values.music_styles,false);
+    }else{
+      setOptions($('profile-venue-type'),[['','Оберіть тип'],...profileData.venue_types.map(t=>[t.code,t.name])]);
+      $('profile-venue-type').value=values.type||'';$('profile-address').value=values.address||'';
+    }
+    flip('profile-form',true);$('profile-name').focus();
+  }
+  function renderProfile(){
+    const canWrite=profileCanWrite(),profile=profileData.profile;
+    const current=$('profile-current');current.replaceChildren();
+    const card=make('article',undefined,'profile-card');card.append(make('h3','Мій профіль'));
+    profileValues(card,profile,'profile');
+    if(canWrite){
+      const edit=button('Редагувати профіль',()=>profileOpenForm('profile'));edit.disabled=profilePending('profile',null);card.append(edit);
+    }
+    current.append(card);
+    const venues=$('profile-venues');venues.replaceChildren();
+    flip('profile-new-venue',canWrite);$('profile-new-venue').disabled=profilePending('venue',null);
+    if(!profileData.venues.length)venues.append(make('p','Власних майданчиків поки немає. Для події можна обрати активний майданчик міста.','meta'));
+    for(const v of profileData.venues){
+      const box=make('article',undefined,'profile-card');profileValues(box,v,'venue');
+      if(canWrite){const edit=button('Редагувати майданчик',()=>profileOpenForm('venue',v.id));edit.disabled=profilePending('venue',v.id);box.append(edit);}
+      venues.append(box);
+    }
+  }
+  async function profileAction(name,args){
+    if(busy||intakeBusy||!profileData)return false;
+    const g=generation;busy=true;$('profile-submit').disabled=true;$('profile-refresh').disabled=true;msg('profile-message','Запит на сервер…');
+    try{
+      await rpc(name,args);if(g!==generation)return false;
+      return true;
+    }catch(err){if(g===generation)msg('profile-message',profileErrors[err.directoryCode]||safeError(err,'rpc'));return false;}
+    finally{if(g===generation){busy=false;$('profile-submit').disabled=false;$('profile-refresh').disabled=false;}}
+  }
+  function renderProfileRequests(){
+    const list=$('profile-requests');list.replaceChildren();
+    if(!profileData.requests.length)list.append(make('p',onlyCity?'Запитів у цьому розділі немає.':'Запитів поки немає.','meta'));
+    for(const r of profileData.requests){
+      const card=make('article',undefined,'profile-card profile-'+r.status);
+      const kind=r.kind==='profile'?'Зміни профілю':r.venue_id?'Зміни майданчика':'Новий майданчик';
+      card.append(make('h3',(onlyCity?r.organization_name+' · ':'')+kind),make('p',(profileStates[r.status]||r.status)+' · '+dateLabel(r.submitted_at),'profile-status'));
+      const compare=make('div',undefined,'profile-compare'),before=make('div'),after=make('div');
+      before.append(make('strong','Було на момент подання'));after.append(make('strong','Запропоновано'));profileValues(before,r.baseline,r.kind);profileValues(after,r.payload,r.kind);compare.append(before,after);card.append(compare);
+      if(r.note)card.append(make('p','Коментар: '+r.note,'review-banner'));
+      const actions=make('div',undefined,'hero-actions');
+      if(onlyCity&&isAdmin()&&r.status==='pending'){
+        const label=make('label','Коментар (для повернення обов’язковий)');const note=make('textarea',undefined,'profile-note');note.maxLength=1000;note.rows=2;label.append(note);card.append(label);
+        const review=async decision=>{
+          if(decision==='return'&&!note.value.trim()){msg('profile-message','Вкажіть причину повернення.');note.focus();return;}
+          if(decision==='approve'&&!confirm('Схвалити зміни до довідника? Новий майданчик залишиться прихованим на сайті.'))return;
+          if(await profileAction('admin_review_directory',{p_city:'kr',p_id:r.id,p_decision:decision,p_note:note.value.trim()||null})){
+            await loadProfilePanel('Рішення збережено.');await Promise.all([loadDirectory(),loadWorkspace()]);
+          }
+        };
+        actions.append(button('Схвалити',()=>review('approve'),'action'),button('Повернути',()=>review('return')));
+      }else if(profileCanWrite()){
+        if(r.status==='pending')actions.append(button('Скасувати запит',async()=>{
+          if(confirm('Скасувати цей запит?')&&await profileAction('participant_cancel_directory',{p_city:'kr',p_org:profileOrg(),p_id:r.id}))await loadProfilePanel('Запит скасовано.');
+        }));
+        if(r.status==='returned'&&!profilePending(r.kind,r.venue_id))actions.append(button('Виправити та подати знову',()=>profileOpenForm(r.kind,r.venue_id,r.payload)));
+      }
+      if(actions.children.length)card.append(actions);
+      list.append(card);
+    }
+  }
+  async function loadProfilePanel(success=''){
+    if(!profileEnabled||!activeWorkspace||busy||intakeBusy||(!profileOrg()&&!isAdmin()))return;
+    const g=generation,seq=++profileSeq;
+    profileData=null;profileClearForm();for(const id of ['profile-current','profile-venues','profile-requests'])$(id).replaceChildren();
+    flip('profile-participant-view',false);flip('profile-admin-view',isAdmin());flip('profile-paging',false);flip('profile-new-venue',false);
+    $('profile-refresh').disabled=true;msg('profile-message','Завантаження…');
+    try{
+      const data=profileOrg()?await rpc('participant_profile',{p_city:'kr',p_org:profileOrg()}):await rpc('admin_directory_changes',{p_city:'kr',p_status:$('profile-filter').value,p_limit:50,p_offset:profileOffset});
+      if(g!==generation||seq!==profileSeq)return;
+      if(!data||!Array.isArray(data.requests)||!Array.isArray(data.districts)||!Array.isArray(data.types)||!Array.isArray(data.venue_types))throw Error('BAD_RESPONSE');
+      profileData=data;
+      if(profileOrg()){
+        if(!data.profile||!Array.isArray(data.venues))throw Error('BAD_RESPONSE');
+        flip('profile-participant-view',true);renderProfile();
+      }else{
+        profileCount(data);flip('profile-paging',true);
+        $('profile-prev').disabled=profileOffset===0;$('profile-next').disabled=profileOffset+50>=Number(data.total);
+        msg('profile-page',data.total?String(profileOffset+1)+'–'+Math.min(profileOffset+50,Number(data.total))+' з '+data.total:'0');
+      }
+      renderProfileRequests();msg('profile-message',typeof success==='string'?success:'');
+    }catch(err){if(g===generation&&seq===profileSeq){profileData=null;msg('profile-message','Не вдалося завантажити дані. Перевірте міграцію 013. '+safeError(err,'rpc'));}}
+    finally{if(g===generation&&seq===profileSeq)$('profile-refresh').disabled=false;}
+  }
+  function setupProfile(){
+    if(!profileEnabled)return;
+    makeDialog('profile-panel',onlyCity?'Зміни профілів та майданчиків':'Профіль та майданчики');
+    $('nav-profile').addEventListener('click',()=>{if(activeWorkspace&&!busy&&!intakeBusy&&(profileOrg()||isAdmin())){flip('profile-panel',true);openDialog('profile-panel');profileOffset=0;loadProfilePanel();}});
+    $('profile-refresh').addEventListener('click',()=>loadProfilePanel());
+    $('profile-new-venue').addEventListener('click',()=>profileOpenForm('venue'));
+    $('profile-cancel-form').addEventListener('click',()=>{if(!busy)profileClearForm();});
+    $('profile-filter').addEventListener('change',()=>{if(!busy){profileOffset=0;loadProfilePanel();}});
+    $('profile-prev').addEventListener('click',()=>{if(!busy&&profileOffset>0){profileOffset-=50;loadProfilePanel();}});
+    $('profile-next').addEventListener('click',()=>{if(!busy&&profileData&&profileOffset+50<Number(profileData.total)){profileOffset+=50;loadProfilePanel();}});
+    $('profile-form').addEventListener('submit',async ev=>{
+      ev.preventDefault();if(!profileEdit||!profileCanWrite()||busy)return;
+      const e=profileEdit,selected=id=>[...$(id).querySelectorAll('input:checked')].map(x=>x.value);
+      const payload={name:$('profile-name').value.trim(),district:$('profile-district').value};
+      if(e.kind==='profile'){payload.types=selected('profile-types');payload.music_styles=selected('profile-styles');}
+      else{payload.type=$('profile-venue-type').value;payload.address=$('profile-address').value.trim();}
+      if(payload.name.length<2||!payload.district||e.kind==='profile'&&(!payload.types.length||payload.types.length>10)||e.kind==='venue'&&!payload.type){msg('profile-message','Заповніть обов’язкові поля.');return;}
+      if(await profileAction('participant_submit_directory',{p_city:'kr',p_org:profileOrg(),p_kind:e.kind,p_venue:e.id,p_payload:payload,p_baseline:e.baseline}))await loadProfilePanel('Запит надіслано на модерацію.');
+    });
+  }
+
   setupCabinetDialogs();
+  setupProfile();
   if(cityOverview)$('admin-open-applications').addEventListener('click',()=>chooseIntakeStage('pending'));
   try{
     if(!onlyCity&&!onlyParticipant)throw Error('BAD_ENTRY');

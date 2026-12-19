@@ -1,0 +1,14 @@
+.pilot #profile-panel .profile-card{border:1px solid var(--line);border-radius:6px;padding:14px;margin:0 0 10px;background:var(--bg);overflow-wrap:anywhere}
+.pilot #profile-panel .profile-card h3{margin:0 0 8px;font-size:18px}
+.pilot #profile-panel .profile-card p{margin:4px 0}
+.pilot #profile-panel .profile-card .hero-actions{margin-top:12px}
+.pilot #profile-panel .profile-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.pilot #profile-panel .profile-compare>div{border:1px solid var(--line);padding:10px;border-radius:4px;min-width:0}
+.pilot #profile-panel .profile-compare>div>strong{display:block;margin-bottom:8px}
+.pilot #profile-panel .profile-status{font-weight:650}
+.pilot #profile-panel .profile-pending{border-left:4px solid #bb9448}
+.pilot #profile-panel .profile-approved{border-left:4px solid #549570}
+.pilot #profile-panel .profile-returned{border-left:4px solid #b9694d}
+.pilot #profile-panel .profile-note{width:100%;min-height:72px;margin:8px 0;font:inherit;padding:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+.pilot #profile-panel #profile-form h3{margin-top:0}
+@media(max-width:620px){.pilot #profile-panel .profile-compare{grid-template-columns:1fr}}
