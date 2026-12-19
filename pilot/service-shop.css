@@ -17,3 +17,10 @@ body[data-entry=city] .pilot .admin-service-planned.shop-entry:hover{border-colo
 .pilot .shop-tabs{margin-bottom:12px}
 .pilot #shop-admin-settings[hidden],.pilot #shop-catalog-view[hidden],.pilot #shop-orders-view[hidden],.pilot #shop-checkout-view[hidden],.pilot #shop-cart[hidden],.pilot #shop-service-form[hidden],.pilot #shop-tariff-form[hidden],.pilot #event-shop-route[hidden]{display:none!important}
 @media(max-width:620px){.pilot .shop-line{flex-wrap:wrap}}
+.pilot .sale-quota-row{display:grid;grid-template-columns:1fr .65fr 1.4fr .8fr auto;align-items:end;gap:10px;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:6px}
+.pilot .sale-quota-row .field{margin:0;min-width:0}
+.pilot .sale-quota-row input{width:100%;min-width:0}
+.pilot .sale-quota-row button{align-self:end}
+.pilot #sale-review-summary .shop-box{margin-top:0}
+.pilot #sale-form[hidden],.pilot #sale-review-form[hidden],.pilot #sale-agreement-fields[hidden]{display:none!important}
+@media(max-width:820px){.pilot .sale-quota-row{grid-template-columns:1fr 1fr}.pilot .sale-quota-row .sale-seats{grid-column:1/-1}}

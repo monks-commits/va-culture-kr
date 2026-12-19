@@ -6,6 +6,7 @@
   // The city overview is an optional UI enhancement. Participant and old city
   // markup keep their original behavior; no permissions are added here.
   const shopEnabled=!!$('shop-panel');
+  const saleEnabled=!!$('sale-panel');
   const eventTermsEnabled=!!$('event-mode');
   const profileEnabled=!!$('profile-panel')&&!!$('nav-profile');
   const cityOverview=onlyCity&&!!$('admin-count-org');
@@ -86,6 +87,7 @@
       if(rpc&&/\/(save_draft|submit_revision|review_revision|publish_revision|admin_set_public_visibility|admin_confirm_event_terms|admin_record_free_violation|admin_release_free_hold)$/.test(path)){
         try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_EVENT_[A-Z_]+|VA_CULTURE_ACTION_NOT_VERIFIED)$/.test(data.message))err.eventCode=data.message;}catch{}
       }
+      if(rpc&&/\/sale_[a-z_]+$/.test(path)){try{const data=await res.json();if(typeof data.message==='string'&&/^VA_SALE_[A-Z_]+$/.test(data.message))err.saleCode=data.message;}catch{}}
       if(rpc&&/\/shop_[a-z0-9_]+$/.test(path)){
         try{const data=await res.json();if(typeof data.message==='string'&&/^VA_SHOP_[A-Z_]+$/.test(data.message))err.shopCode=data.message;}catch{}
       }
@@ -97,7 +99,7 @@
   }
   function rpc(name,params={}){
     if(!token||Date.now()>=expires)throw Error('EXPIRED');
-    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['my_context','list_revisions','workspace_options','save_draft','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order','sale_submit_request','sale_list_requests','sale_get_poster','sale_review_request','sale_cancel_request'].includes(name))throw Error('NOT_ALLOWED');
     return request('/rest/v1/rpc/'+name,params,token,true);
   }
   function safeError(err, phase){
@@ -142,9 +144,10 @@
     }
     flip('cabinet-nav',true);
     if(profileEnabled)flip('nav-profile',w.kind==='participant'||isAdmin());
+    if(saleEnabled)flip('nav-sale',w.kind==='participant'||isAdmin());
     try{
       await loadWorkspace();
-      if(g===generation&&isAdmin()){await Promise.all([loadDirectory(),refreshQueueCounts(),refreshProfileCount()]);}
+      if(g===generation&&isAdmin()){await Promise.all([loadDirectory(),refreshQueueCounts(),refreshProfileCount(),refreshSaleCount()]);}
     }finally{
       if(g===generation){workspaceLoading=false;$('refresh-context').disabled=false;$('workspace-select').disabled=false;}
     }
@@ -220,7 +223,7 @@
       if(cityServiceRoadmap)flip('admin-services-planned',false);
       cityMetric('org',null,'У довіднику міста');cityMetric('venues',null,'Доступні для подій');
     }
-    rights=null;options=null;selectedDraft=null;selectedReview=null;busy=false;resetDirectory();resetProfile();resetShop();
+    rights=null;options=null;selectedDraft=null;selectedReview=null;busy=false;resetDirectory();resetProfile();resetShop();resetSale();
     flip('draft-form',false);flip('editor-panel',false);flip('review-panel',false);flip('catalog-panel',false);
     $('draft-form').reset();$('review-note').value='';$('sessions').replaceChildren();$('catalog-list').replaceChildren();
     msg('draft-message','');msg('review-message','');msg('catalog-message','');
@@ -269,13 +272,13 @@
     $('event-seller').disabled=!external;$('event-seller').required=external;
     msg('event-mode-note',free?'Безоплатне розміщення після перевірки. Обов’язковий платіж означає платну подію.':mode==='va_sale'?'Потрібен договір на продаж квитків. VA готує та підключає квитковий сеанс самостійно.':external?'Потрібен договір реклами. Продаж та розрахунки — не через VA. Оплата в касі або на вході також є платною: зазначте ціну та офіційні умови.':'');
     if(shopEnabled){
-      const route=eventNewPaidRoute();flip('event-shop-route',route);flip('event-open-shop',route&&external);
+      const route=eventNewPaidRoute();flip('event-shop-route',route);flip('event-open-shop',route&&external);if(saleEnabled)flip('event-open-sale',route&&!external);
       if(route){
         flip('event-paid-fields',false);flip('event-external-fields',false);
         msg('event-mode-note',external?'Рекламні послуги обираються за прайсом VA.':'Квитковий сеанс готує VA за погодженою квотою.');
         $('event-price-from').disabled=true;$('event-price-from').required=false;$('event-price-to').disabled=true;
         $('event-seller').disabled=true;$('event-seller').required=false;
-        msg('event-shop-route-note',external?'Для платної події без продажу VA оберіть рекламні послуги та тариф. Ціну квитків VA не встановлює.':'Заявка на продаж VA потребує афіші, тексту й погодженої квоти. Окрему форму підключимо наступним етапом; сеанс створює тільки VA.');
+        msg('event-shop-route-note',external?'Для платної події без продажу VA оберіть рекламні послуги та тариф. Ціну квитків VA не встановлює.':'Заявка на продаж VA потребує афіші, тексту й погодженої квоти. Перейдіть до заявки; квитковий сеанс створює тільки VA.');
       }
       if(!busy)$('save-draft').disabled=route;
     }
@@ -476,13 +479,13 @@
       if(!opt||!Array.isArray(opt.venues)||!Array.isArray(opt.districts))throw Error('BAD_RESPONSE');
       options=opt;
       if(cityOverview)cityMetric('venues',opt.venues.length,'Доступні для подій');
-      $('new-event').disabled=!options.venues.length;$('nav-new-event').disabled=$('new-event').disabled;
+      $('new-event').disabled=!options.venues.length&&!saleEnabled;$('nav-new-event').disabled=$('new-event').disabled;
       renderRevisions(data);
       msg('read-message',(typeof success==='string'&&success?success+' ':'')+(data.length?'Записів: '+data.length+(more?' (перегляд обмежено першими результатами).':'.'):(more?'У завантаженій частині списку подій цього учасника немає.':'Доступних подій поки немає.'))+(!options.venues.length?' Активних майданчиків поки немає.':''));
     }catch(err){if(g===generation){if(cityOverview)cityMetric('venues',null,'Не вдалося завантажити');options=null;closeDraft();closeReview();$('revision-list').replaceChildren();$('new-event').disabled=true;$('nav-new-event').disabled=true;msg('read-message',safeError(err,'rpc'));}}
     finally{if(g===generation){$('load-revisions').disabled=false;$('refresh-context').disabled=false;}}
   }
-  $('new-event').addEventListener('click',()=>openDraft());
+  $('new-event').addEventListener('click',()=>saleEnabled?openEventRoute():openDraft());
   $('add-session').addEventListener('click',()=>addSession());
   $('cancel-draft').addEventListener('click',()=>{if(!busy)closeDraft();});
   $('draft-form').addEventListener('submit',async ev=>{
@@ -1018,7 +1021,7 @@
       ['catalog-panel','Внутрішній перегляд афіші'],['read-panel','Події']
     ])makeDialog(id,title);
     $('nav-new-organization').addEventListener('click',()=>{if(isAdmin()&&!busy&&!intakeBusy&&directory&&!$('nav-new-organization').disabled){openDialog('admin-directory-panel');openOrganization();}});
-    $('nav-new-event').addEventListener('click',()=>{if(writableOrgs().length&&!busy&&!intakeBusy&&!$('nav-new-event').disabled){openDialog('read-panel');openDraft();}});
+    $('nav-new-event').addEventListener('click',()=>{if(writableOrgs().length&&!busy&&!intakeBusy&&!$('nav-new-event').disabled){if(saleEnabled)openEventRoute();else{openDialog('read-panel');openDraft();}}});
     $('nav-directory').addEventListener('click',()=>{if(isAdmin()&&!busy&&!intakeBusy)openDialog('admin-directory-panel');});
     $('nav-events').addEventListener('click',()=>{if(rights&&!busy&&!intakeBusy)openDialog('read-panel');});
     $('nav-catalog').addEventListener('click',()=>{if(isModerator()&&!busy&&!intakeBusy){openDialog('catalog-panel');$('catalog').click();}});
@@ -1490,9 +1493,199 @@
     $('event-open-shop')?.addEventListener('click',()=>{if(!busy&&eventMode()==='paid_ad'){closeDraft();closeDialog('read-panel');shopOpen('catalog');}});
   }
 
+  // Ticketing intake: only a request; the real seance and visual editors stay internal.
+  let saleData=null,saleOffset=0,saleSeq=0,saleReviewRecord=null,saleReplace=null,saleRequestId=null;
+  const saleStates={pending:'Очікує розгляду',returned:'На уточненні',agreed:'Умови погоджено · продаж не запущено',cancelled:'Скасовано',superseded:'Замінено новою заявкою'};
+  const saleErrors={VA_SALE_INVALID:'Перевірте поля заявки.',VA_SALE_QUOTA:'Перевірте ряди, місця та номінали квоти.',VA_SALE_DUPLICATE_SEAT:'Місце вказане двічі.',VA_SALE_POSTER:'Потрібен оригінал PNG/JPEG до 1 МБ.',VA_SALE_DATE:'Вкажіть майбутню дату події.',VA_SALE_STALE:'Заявка змінилася. Оновіть список.',VA_SALE_LIMIT:'Досягнуто ліміт заявок. Зверніться до адміністратора.',VA_SALE_DUPLICATE_REQUEST:'Така заявка на подію вже існує.',VA_SALE_AGREEMENT:'Вкажіть реквізити, винагороду та умови розрахунку.'};
+  const saleOrg=()=>activeWorkspace?.kind==='participant'?activeWorkspace.record.id:null;
+  const saleCanWrite=()=>!!saleOrg()&&writableOrgs().some(o=>o.id===saleOrg());
+  const saleAllowed=()=>!!saleOrg()||isAdmin();
+  function saleCloseForms(){
+    saleReviewRecord=null;saleReplace=null;saleRequestId=null;
+    for(const id of ['sale-form','sale-review-form']){flip(id,false);$(id).reset();}
+    $('sale-quota').replaceChildren();$('sale-review-summary').replaceChildren();
+    msg('sale-quota-total','');flip('sale-agreement-fields',false);
+  }
+  function resetSale(){
+    if(!saleEnabled)return;
+    saleSeq++;saleData=null;saleOffset=0;saleCloseForms();$('sale-list').replaceChildren();$('sale-filter').value='all';
+    flip('sale-panel',false);flip('new-event-route',false);flip('nav-sale',false);
+    $('sale-refresh').disabled=false;$('sale-submit').disabled=false;$('sale-review-save').disabled=false;msg('sale-message','');
+  }
+  function saleSeats(value){
+    const out=[],seen=new Set();
+    for(const piece of String(value).trim().replace(/[–—]/g,'-').split(',')){
+      const m=piece.trim().match(/^([1-9][0-9]{0,3})(?:\s*-\s*([1-9][0-9]{0,3}))?$/);
+      if(!m)throw Error('Вкажіть місця числами через кому або діапазоном.');
+      const start=Number(m[1]),end=m[2]?Number(m[2]):start;
+      if(end<start||end-start>=500)throw Error('Перевірте діапазон місць.');
+      for(let seat=start;seat<=end;seat++){if(seen.has(seat))throw Error('Місце вказано повторно.');seen.add(seat);out.push(seat);if(out.length>500)throw Error('До 500 місць у позиції.');}
+    }
+    return out.sort((a,b)=>a-b);
+  }
+  function saleQuota(){
+    let count=0,total=0;const lines=[],seen=new Set();
+    for(const row of $('sale-quota').children){
+      const field=name=>row.querySelector('[data-field="'+name+'"]').value.trim();
+      const sector=field('sector'),label=field('row'),price=shopPriceMinor(field('price')),seats=saleSeats(field('seats'));
+      if(!sector||!label||price===null||price>10000000)throw Error('Вкажіть сектор, ряд, місця та ціну до 100 000 грн.');
+      for(const seat of seats){const key=JSON.stringify([sector.toLowerCase().replace(/\s+/g,' '),label.toLowerCase().replace(/\s+/g,' '),seat]);if(seen.has(key))throw Error('Одне місце вказано в різних позиціях.');seen.add(key);}
+      count+=seats.length;total+=price*seats.length;if(count>2000||total>20000000000)throw Error('Завелика квота.');
+      lines.push({sector,row:label,seats,price_minor:price});
+    }
+    if(!lines.length)throw Error('Додайте хоча б одну позицію квоти.');
+    return {lines,count,total};
+  }
+  function saleQuotaTotal(){try{const q=saleQuota();msg('sale-quota-total',q.count+' місць · номінальна сума квоти '+shopMoney(q.total));}catch{msg('sale-quota-total','Заповніть усі позиції квоти.');}}
+  function saleAddRow(line={}){
+    if($('sale-quota').children.length>=80)return;
+    const row=make('div',undefined,'sale-quota-row');
+    for(const [key,label,value,max,placeholder] of [
+      ['sector','Сектор / зал',line.sector||'Партер',60,'Партер'],['row','Ряд',line.row||'',30,'1'],
+      ['seats','Місця',(line.seats||[]).join(', '),3000,'1-10, 12'],['price','Ціна, грн',line.price_minor!=null?String(Number(line.price_minor)/100):'',12,'200']
+    ]){
+      const wrap=make('label',undefined,'field'+(key==='seats'?' sale-seats':'')),input=make('input');input.dataset.field=key;input.value=value;input.placeholder=placeholder;input.maxLength=max;input.required=true;
+      if(key==='price'){input.type='number';input.min='0.01';input.max='100000';input.step='0.01';}
+      input.addEventListener('input',()=>{saleRequestId=null;saleQuotaTotal();});wrap.append(make('span',label),input);row.append(wrap);
+    }
+    row.append(button('Прибрати',()=>{if(!busy&&$('sale-quota').children.length>1){row.remove();saleRequestId=null;saleQuotaTotal();}},'action secondary'));
+    $('sale-quota').append(row);saleQuotaTotal();
+  }
+  function saleOpenForm(r=null){
+    if(!saleCanWrite()||busy)return;saleCloseForms();saleReplace=r?.id||null;
+    msg('sale-form-heading',r?'Нова версія заявки':'Заявка на продаж квитків');
+    $('sale-title').value=r?.title||'';$('sale-venue').value=r?.venue_name||(options?.venues.length===1?options.venues[0].name:'');
+    $('sale-date').value=localInput(r?.starts_at||null);$('sale-production').value=r?.production_kind||'own';$('sale-description').value=r?.description||'';
+    if(r?.quota?.length)for(const line of r.quota)saleAddRow(line);else saleAddRow();
+    flip('sale-form',true);msg('sale-message',r?'Внесіть уточнення та повторно додайте афішу. Попередня заявка залишиться в історії.':'');$('sale-title').focus();
+  }
+  function saleQuotaView(r){
+    const node=make('div',undefined,'shop-box');node.append(make('strong','Квота: '+r.quota_count+' місць · '+shopMoney(r.quota_value_minor)));
+    for(const line of r.quota||[])node.append(make('p',line.sector+' / ряд '+line.row+' · місця '+line.seats.join(', ')+' · '+shopMoney(line.price_minor)+' за місце','meta'));
+    return node;
+  }
+  function saleAgreementView(r){
+    const node=make('div',undefined,'shop-box');node.append(make('strong','Погоджені умови'),
+    make('p','Договір: '+r.agreement_ref),make('p','Винагорода VA: '+String(Number(r.commission_bp)/100)+'%'),
+    make('p','Розрахунок: '+(r.settlement_condition==='event_confirmed'?'після підтвердження проведення події':'за умовами договору')));
+    if(r.settlement_notes)node.append(make('p',r.settlement_notes));
+    node.append(make('p','Це зафіксовані умови, не фактичне нарахування. Квитковий сеанс готує VA.','meta'));return node;
+  }
+  function saleReviewMode(){
+    const agreed=$('sale-decision').value==='agreed';flip('sale-agreement-fields',agreed);
+    for(const id of ['sale-agreement-ref','sale-commission','sale-admin-confirm']){$(id).required=agreed;$(id).disabled=!agreed;}
+  }
+  function saleOpenReview(r){
+    if(!isAdmin()||busy||r.status!=='pending')return;saleCloseForms();saleReviewRecord=r;msg('sale-review-title','Рішення: '+r.title);
+    $('sale-review-summary').append(make('p',r.organization_name+' · '+r.venue_name+' · '+dateLabel(r.starts_at)),saleQuotaView(r));
+    $('sale-decision').value='returned';saleReviewMode();flip('sale-review-form',true);$('sale-decision').focus();
+  }
+  async function saleAction(name,args){
+    if(busy||intakeBusy||!activeWorkspace)return null;const g=generation;busy=true;$('sale-refresh').disabled=true;$('sale-submit').disabled=true;$('sale-review-save').disabled=true;msg('sale-message','Запит на сервер…');
+    try{const data=await rpc(name,args);return g===generation?data:null;}
+    catch(err){if(g===generation)msg('sale-message',saleErrors[err.saleCode]||safeError(err,'rpc'));return null;}
+    finally{if(g===generation){busy=false;$('sale-refresh').disabled=false;$('sale-submit').disabled=false;$('sale-review-save').disabled=false;}}
+  }
+  async function saleDownload(r){
+    if(busy)return;const data=await saleAction('sale_get_poster',{p_city:'kr',p_id:r.id});
+    if(!data)return;
+    try{
+      if(!['image/png','image/jpeg'].includes(data.mime)||typeof data.base64!=='string'||data.base64.length>1420000)throw Error('POSTER');
+      const bytes=Uint8Array.from(atob(data.base64.replace(/\s/g,'')),c=>c.charCodeAt(0)),blob=new Blob([bytes],{type:data.mime});
+      const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='VA-poster-'+r.id+(data.mime==='image/png'?'.png':'.jpg');
+      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);msg('sale-message','Афішу підготовлено до завантаження.');
+    }catch{msg('sale-message','Не вдалося завантажити файл.');}
+  }
+  function saleRender(){
+    const list=$('sale-list');list.replaceChildren();
+    if(!saleData.requests.length)list.append(make('p','Заявок немає.','meta'));
+    for(const r of saleData.requests){
+      const node=make('article',undefined,'shop-card');node.append(make('strong',r.title),
+      make('p',saleStates[r.status]||r.status,'meta'),make('p',(isAdmin()?r.organization_name+' · ':'')+r.venue_name+' · '+dateLabel(r.starts_at)),
+      make('p',eventProductionNames[r.production_kind]||r.production_kind,'meta'),make('p',r.description),saleQuotaView(r));
+      if(r.decision_note)node.append(make('p','Коментар: '+r.decision_note,'review-banner'));
+      if(r.agreement_ref)node.append(saleAgreementView(r));
+      const actions=make('div',undefined,'hero-actions');
+      if(r.poster_mime)actions.append(button('Завантажити афішу',()=>saleDownload(r)));
+      if(isAdmin()&&r.status==='pending')actions.append(button('Розглянути заявку →',()=>saleOpenReview(r),'action'));
+      if(saleCanWrite()&&r.status==='returned')actions.append(button('Подати уточнену заявку',()=>saleOpenForm(r),'action'));
+      if((saleCanWrite()||isAdmin())&&['pending','returned'].includes(r.status))actions.append(button('Скасувати заявку',async()=>{if(!confirm('Скасувати цю заявку на продаж?'))return;if(await saleAction('sale_cancel_request',{p_city:'kr',p_org:r.organization_id,p_id:r.id,p_version:r.version}))await saleLoad('Заявку скасовано.');}));
+      node.append(actions);list.append(node);
+    }
+    $('sale-prev').disabled=saleOffset<=0;$('sale-next').disabled=saleOffset+30>=Number(saleData.total);
+    msg('sale-page',saleData.total?String(saleOffset+1)+'–'+Math.min(saleOffset+30,Number(saleData.total))+' з '+saleData.total:'0');
+    if(isAdmin())msg('nav-sale','Заявки на продаж VA'+(Number(saleData.pending_count)>0?' ('+saleData.pending_count+')':''));
+  }
+  async function saleLoad(success=''){
+    if(!saleAllowed()||busy||intakeBusy)return;
+    const g=generation,seq=++saleSeq;saleCloseForms();saleData=null;$('sale-list').replaceChildren();$('sale-refresh').disabled=true;msg('sale-message','Завантаження…');
+    try{
+      const data=await rpc('sale_list_requests',{p_city:'kr',p_org:saleOrg(),p_status:$('sale-filter').value,p_limit:30,p_offset:saleOffset});
+      if(g!==generation||seq!==saleSeq)return null;
+      if(!data||!Array.isArray(data.requests))throw Error('BAD_RESPONSE');saleData=data;saleRender();msg('sale-message',success);return data;
+    }catch(err){if(g===generation&&seq===saleSeq)msg('sale-message','Перевірте міграцію 017. '+safeError(err,'rpc'));return null;}
+    finally{if(g===generation&&seq===saleSeq)$('sale-refresh').disabled=false;}
+  }
+  async function saleOpen(newForm=false){
+    if(!saleAllowed()||busy||intakeBusy)return;flip('sale-panel',true);flip('sale-new',saleCanWrite());openDialog('sale-panel');saleOffset=0;$('sale-filter').value=isAdmin()?'pending':'all';
+    const g=generation;const data=await saleLoad();if(data&&newForm&&g===generation&&dialogs.get('sale-panel')?.open)saleOpenForm();
+  }
+  function openEventRoute(){
+    if(!saleEnabled||!saleCanWrite()||busy||intakeBusy)return;flip('new-event-route',true);$('route-free').disabled=!options?.venues.length;openDialog('new-event-route');
+  }
+  async function refreshSaleCount(){
+    if(!saleEnabled||!isAdmin())return;const g=generation;
+    try{const data=await rpc('sale_list_requests',{p_city:'kr',p_org:null,p_status:'pending',p_limit:1,p_offset:0});if(g===generation)msg('nav-sale','Заявки на продаж VA'+(Number(data.pending_count)>0?' ('+data.pending_count+')':''));}catch{}
+  }
+  function setupSale(){
+    if(!saleEnabled)return;
+    makeDialog('new-event-route','Нова подія');makeDialog('sale-panel','Продаж квитків VA');
+    $('nav-sale').addEventListener('click',()=>saleOpen());$('sale-new').addEventListener('click',()=>saleOpenForm());
+    $('route-free').addEventListener('click',()=>{closeDialog('new-event-route');openDialog('read-panel');openDraft();$('event-mode').value='free';updateEventMode();});
+    $('route-va').addEventListener('click',()=>{closeDialog('new-event-route');closeDialog('read-panel');saleOpen(true);});
+    $('route-ad').addEventListener('click',()=>{closeDialog('new-event-route');closeDialog('read-panel');shopOpen();});
+    $('event-open-sale')?.addEventListener('click',()=>{if(!busy&&eventMode()==='va_sale'){closeDraft();closeDialog('read-panel');saleOpen(true);}});
+    $('sale-refresh').addEventListener('click',()=>saleLoad());$('sale-filter').addEventListener('change',()=>{if(!busy){saleOffset=0;saleLoad();}});
+    $('sale-prev').addEventListener('click',()=>{if(!busy&&saleOffset>=30){saleOffset-=30;saleLoad();}});
+    $('sale-next').addEventListener('click',()=>{if(!busy&&saleData&&saleOffset+30<Number(saleData.total)){saleOffset+=30;saleLoad();}});
+    $('sale-add-row').addEventListener('click',()=>{if(!busy){saleRequestId=null;saleAddRow();}});
+    for(const id of ['sale-title','sale-venue','sale-date','sale-production','sale-description','sale-poster','sale-confirm-organizer'])$(id).addEventListener('change',()=>{saleRequestId=null;});
+    $('sale-cancel-form').addEventListener('click',()=>{if(!busy)saleCloseForms();});$('sale-review-cancel').addEventListener('click',()=>{if(!busy)saleCloseForms();});
+    $('sale-decision').addEventListener('change',saleReviewMode);
+    $('sale-form').addEventListener('submit',async ev=>{
+      ev.preventDefault();if(!saleCanWrite()||busy||intakeBusy)return;
+      const g=generation;let q,payload,file,req;
+      try{
+        q=saleQuota();const input=$('sale-date').value,date=new Date(input);
+        if(!['Europe/Kiev','Europe/Kyiv'].includes(Intl.DateTimeFormat().resolvedOptions().timeZone)||!Number.isFinite(date.getTime())||localInput(date.toISOString())!==input)throw Error('Встановіть часовий пояс Києва та перевірте дату.');
+        file=$('sale-poster').files?.[0];if(!file||!['image/png','image/jpeg'].includes(file.type)||file.size<16||file.size>1048576)throw Error('Оберіть PNG або JPEG до 1 МБ.');
+        payload={title:$('sale-title').value.trim(),venue_name:$('sale-venue').value.trim(),description:$('sale-description').value.trim(),production_kind:$('sale-production').value,starts_at:date.toISOString(),quota:q.lines,organizer_confirmed:$('sale-confirm-organizer').checked};
+        if(payload.title.length<3||payload.venue_name.length<2||payload.description.length<3||!payload.organizer_confirmed)throw Error('Заповніть заявку і підтвердіть умови.');
+        req=saleRequestId=saleRequestId||crypto.randomUUID();
+      }catch(err){msg('sale-message',err.message);return;}
+      busy=true;$('sale-submit').disabled=true;msg('sale-message','Підготовка афіші…');let encoded;
+      try{const bytes=new Uint8Array(await file.arrayBuffer());let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));encoded=btoa(str);}
+      catch{if(g===generation)msg('sale-message','Не вдалося прочитати афішу.');}
+      finally{if(g===generation){busy=false;$('sale-submit').disabled=false;}}
+      if(g!==generation||!encoded)return;
+      if(await saleAction('sale_submit_request',{p_city:'kr',p_org:saleOrg(),p_request:req,p_replaces:saleReplace,p_payload:payload,p_poster_mime:file.type,p_poster_base64:encoded})){saleOffset=0;$('sale-filter').value='all';await saleLoad('Заявку надіслано. VA розгляне квоту та погодить умови.');}
+    });
+    $('sale-review-form').addEventListener('submit',async ev=>{
+      ev.preventDefault();if(!isAdmin()||!saleReviewRecord||busy)return;
+      const r=saleReviewRecord,decision=$('sale-decision').value,agreed=decision==='agreed',note=$('sale-review-note').value.trim();
+      const pct=$('sale-commission').value.trim(),bp=agreed&&/^\d{1,3}(?:\.\d{1,2})?$/.test(pct)?Math.round(Number(pct)*100):null;
+      const ref=$('sale-agreement-ref').value.trim();
+      if(note.length<3||agreed&&(ref.length<2||bp===null||bp<0||bp>10000||!$('sale-admin-confirm').checked)){msg('sale-message','Вкажіть коментар та всі погоджені умови.');return;}
+      if(await saleAction('sale_review_request',{p_city:'kr',p_id:r.id,p_version:r.version,p_decision:decision,p_note:note,p_agreement_ref:agreed?ref:null,p_commission_bp:agreed?bp:null,p_settlement_condition:agreed?$('sale-settlement').value:null,p_settlement_notes:agreed?$('sale-settlement-notes').value.trim():null})){
+        $('sale-filter').value='all';saleOffset=0;await saleLoad('Рішення збережено. Квитковий сеанс створює VA.');
+      }
+    });
+  }
+
   setupCabinetDialogs();
   setupProfile();
   setupShop();
+  setupSale();
   if(cityOverview)$('admin-open-applications').addEventListener('click',()=>chooseIntakeStage('pending'));
   try{
     if(!onlyCity&&!onlyParticipant)throw Error('BAD_ENTRY');
