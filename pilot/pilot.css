@@ -225,3 +225,20 @@ body[data-entry=participant] #cabinet-bar{background:#375d4d;color:#fff}
 .pilot .recovery-panel .field{margin-top:10px}
 .pilot .recovery-panel .field input,.pilot .recovery-panel textarea{width:100%;min-width:0}
 .pilot .recovery-panel .hero-actions{margin-top:10px}
+
+/* 0.22 — compact participant entrance, no organization selection page. */
+body[data-entry=participant][data-cabinet=login] .pilot{max-width:460px;margin:0 auto;padding-top:24px}
+body[data-entry=participant][data-cabinet=login] #cabinet-header{display:none}
+body[data-entry=participant][data-cabinet=login] .site-footer{margin-top:24px}
+body[data-entry=participant] #login-panel{padding:24px}
+body[data-entry=participant] #login-panel h2{font:600 1.45rem/1.25 system-ui,-apple-system,'Segoe UI',sans-serif;margin:0 0 20px;letter-spacing:0}
+body[data-entry=participant] #login-panel .action{width:100%}
+body[data-entry=participant] #login-panel .hero-actions{margin-top:12px}
+body[data-entry=participant] #login-panel #login-message:empty{display:none}
+body[data-entry=participant] .registration-option{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+body[data-entry=participant] .registration-option p{font-size:14px;margin:0 0 8px;color:var(--muted)}
+body[data-entry=participant] .login-security{margin-top:16px;font-size:12px;color:var(--muted)}
+body[data-entry=participant] .login-security summary{cursor:pointer}
+body[data-entry=participant] .login-security p{margin:8px 0}
+body[data-entry=participant] .workspace-switch{max-width:520px;margin-top:14px}
+@media(max-width:520px){body[data-entry=participant] #login-panel{padding:18px}}

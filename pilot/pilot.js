@@ -4,7 +4,7 @@
   const entry=document.body.dataset.entry;
   const onlyCity=entry==='city',onlyParticipant=entry==='participant';
   const entryTitle=onlyCity?'Кабінет адміністратора':'Кабінет учасника';
-  const entryDescription=onlyCity?'Управління заявками, учасниками та подіями Кривого Рогу.':'Ваші організації та події. Увійдіть під обліковим записом представника.';
+  const entryDescription=onlyCity?'Управління заявками, учасниками та подіями Кривого Рогу.':'Увійдіть або подайте заявку на реєстрацію.';
   const EXPECTED_ORIGIN='https://lyvdrqilglqwkmajmbai.supabase.co';
   let config=null, token=null, expires=0, generation=0, expiryTimer=null, email=null;
   let rights=null, options=null, selectedDraft=null, selectedReview=null, busy=false;
@@ -46,7 +46,7 @@
     workspaces=[];activeWorkspace=null;workspaceLoading=false;
     $('roles').replaceChildren();$('revision-list').replaceChildren();
     msg('identity','');msg('context-message','');msg('read-message','');flip('read-panel',false);resetWorkspace();
-    flip('cabinet-choice',false);flip('cabinet-nav',false);flip('switch-cabinet',false);
+    flip('cabinet-choice',false);flip('cabinet-nav',false);flip('switch-cabinet',false);flip('workspace-switch',false);$('workspace-select').replaceChildren();
     setCabinetHeading(entryTitle,entryDescription,'login');
   }
   function clearSession(message='') {
@@ -81,7 +81,7 @@
   function safeError(err, phase){
     if(err.message==='EXPIRED')return 'Сеанс завершився. Увійдіть повторно.';
     if(err.status===401||err.status===403)return phase==='login'?'Вхід відхилено. Перевірте проєкт, ключ та облікові дані.':'Сервер відхилив доступ (HTTP '+err.status+').';
-    if(err.status===400&&phase==='login')return 'Вхід не виконано (HTTP 400). Перевірте email, пароль і стан користувача.';
+    if(err.status===400&&phase==='login')return 'Не вдалося увійти. Перевірте email та пароль.';
     if(err.status)return 'Запит не виконано (HTTP '+err.status+').';
     return 'Не вдалося отримати відповідь. Перевірте підключення до Інтернету та налаштування проєкту.';
   }
@@ -93,29 +93,19 @@
   }
   function clearActiveWorkspace(){
     closeAllDialogs();
-    activeWorkspace=null;flip('read-panel',false);flip('cabinet-nav',false);flip('switch-cabinet',false);
+    activeWorkspace=null;flip('read-panel',false);flip('cabinet-nav',false);flip('switch-cabinet',false);flip('workspace-switch',false);$('workspace-select').replaceChildren();
     $('revision-list').replaceChildren();msg('read-message','');resetWorkspace();
     for(const id of ['nav-events','nav-intake','nav-directory','nav-catalog','nav-new-organization','nav-new-event'])flip(id,false);
-  }
-  function showWorkspaceChoice(){
-    clearActiveWorkspace();
-    setCabinetHeading(entryTitle,onlyCity?'Оберіть міську роль.':'Оберіть організацію, з якою працюєте.','login');
-    msg('workspace-choice-title',onlyCity?'Оберіть роль':'Оберіть організацію');
-    msg('switch-cabinet',onlyCity?'Змінити роль':'Змінити організацію');
-    flip('cabinet-choice',true);$('roles').replaceChildren();
-    for(const w of workspaces){
-      const card=make('article',undefined,'cabinet-card');
-      card.dataset.kind=w.kind;
-      card.append(make('h3',w.title),make('p',w.subtitle,'role-detail'),
-        button('Відкрити кабінет',()=>activateWorkspace(w),'action'));
-      $('roles').append(card);
-    }
   }
   async function activateWorkspace(w){
     if(workspaceLoading||busy||intakeBusy||!workspaces.includes(w)||w.kind!==entry)return;
     const g=++generation;clearActiveWorkspace();workspaceLoading=true;activeWorkspace=w;
     rights={organizations:w.kind==='participant'?[w.record]:[],staff:w.kind==='city'?[w.record]:[]};
-    flip('cabinet-choice',false);flip('switch-cabinet',workspaces.length>1);
+    flip('cabinet-choice',false);flip('switch-cabinet',false);
+    setOptions($('workspace-select'),workspaces.map((item,index)=>[String(index),item.kind==='city'?item.title:item.subtitle]));
+    $('workspace-select').value=String(workspaces.indexOf(w));
+    $('workspace-select').disabled=true;
+    flip('workspace-switch',workspaces.length>1);
     setCabinetHeading(w.title,w.subtitle,w.kind);
     msg('events-heading',w.kind==='city'?'Події міста та модерація':'Мої події');
     msg('nav-events-title',w.kind==='city'?'Події та модерація':'Мої події');
@@ -131,16 +121,17 @@
       await loadWorkspace();
       if(g===generation&&isAdmin()){await Promise.all([loadDirectory(),refreshQueueCounts()]);}
     }finally{
-      if(g===generation){workspaceLoading=false;$('refresh-context').disabled=false;}
+      if(g===generation){workspaceLoading=false;$('refresh-context').disabled=false;$('workspace-select').disabled=false;}
     }
   }
-  $('switch-cabinet').addEventListener('click',()=>{
-    if(workspaceLoading||busy||intakeBusy)return;
-    generation++;showWorkspaceChoice();
+  $('workspace-select').addEventListener('change',async()=>{
+    const select=$('workspace-select'),next=workspaces[Number(select.value)];
+    if(workspaceLoading||busy||intakeBusy||!next||next.kind!==entry){select.value=String(workspaces.indexOf(activeWorkspace));return;}
+    if(next!==activeWorkspace)await activateWorkspace(next);
   });
   async function context(){
     if(workspaceLoading||busy||intakeBusy)return;
-    const g=++generation;clearView();workspaceLoading=true;
+    const previous=activeWorkspace;const g=++generation;clearView();workspaceLoading=true;
     $('refresh-context').disabled=true;msg('identity',email||'');msg('context-message','Сервер перевіряє призначені права…');
     try{
       const data=await rpc('my_context');if(g!==generation)return;
@@ -148,7 +139,7 @@
       const organizations=data.organizations,staff=data.city_staff;
       workspaces=[
         ...staff.filter(r=>r.city_id==='kr'&&['admin','moderator'].includes(r.role)).map(r=>({kind:'city',record:r,title:roleNames[r.role]+' — Кривий Ріг',subtitle:r.role==='admin'?'Заявки, учасники простору, модерація та публікація подій.':'Модерація та перевірка подій міста.'})),
-        ...organizations.filter(r=>r.city_id==='kr'&&['owner','editor','viewer'].includes(r.role)).map(r=>({kind:'participant',record:r,title:'Кабінет учасника',subtitle:String(r.name??'Організація')+' · '+roleNames[r.role]}))
+        ...organizations.filter(r=>r.city_id==='kr'&&['owner','editor','viewer'].includes(r.role)).map(r=>({kind:'participant',record:r,title:String(r.name??'Організація'),subtitle:String(r.name??'Організація')+' · '+roleNames[r.role]}))
       ].filter(w=>w.kind===entry);
       if(!workspaces.length){
         const attempted= email;
@@ -157,8 +148,11 @@
       }
       msg('context-message','Доступ підтверджено сервером.');
       workspaceLoading=false;
-      if(workspaces.length===1){await activateWorkspace(workspaces[0]);return;}
-      showWorkspaceChoice();
+      // The selected organization is always visible; no intermediate selection page.
+      // Restore the current workspace on permission refresh. No role is granted by this UI.
+      const preferred=workspaces.find(w=>previous&&w.kind===previous.kind&&w.record.id===previous.record.id&&w.record.role===previous.record.role);
+      const first=onlyCity?(workspaces.find(w=>w.record.role==='admin')||workspaces[0]):[...workspaces].sort((a,b)=>a.subtitle.localeCompare(b.subtitle,'uk'))[0];
+      await activateWorkspace(preferred||first);
     }catch(err){if(g!==generation)return;msg('context-message','Вхід успішний, але перевірка прав API не пройшла. '+safeError(err,'rpc'));}
     finally{if(g===generation){workspaceLoading=false;$('refresh-context').disabled=false;}}
   }
@@ -555,7 +549,7 @@
     const wrap=$('intake-progress');wrap.replaceChildren();flip('intake-progress',!!status);
     if(!status)return;
     const stages=[
-      ['Запрошення',status==='invite_wait'?'current':'done'],
+      ['Звернення',status==='invite_wait'?'current':'done'],
       ['Заявка',status==='invite_ready'?'current':status==='invite_wait'?'off':'done'],
       ['Схвалення',status==='rejected'?'failed':status==='approved'||status==='connected'?'done':status==='pending'?'current':'off'],
       ['Доступ',status==='connected'?'done':status==='approved'?'current':'off']

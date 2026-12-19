@@ -3,7 +3,8 @@
  const $=id=>document.getElementById(id),origin='https://lyvdrqilglqwkmajmbai.supabase.co',schema='va_culture_intake';
  const status=$('apply-status'),form=$('apply-form'),message=$('apply-message'),submit=$('apply-submit');
  // Invitation secret is in the URL fragment, never sent as a page URL.
- const token=new URLSearchParams(location.hash.slice(1)).get('invite')||'';
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ const token=fragment.has('invite')?fragment.get('invite'):null;
  let config=null,busy=false;
  const hide=()=>{form.hidden=true;};
  function readConfig(){
@@ -30,11 +31,11 @@
    $('application-styles-field').hidden=!visible;
    if(!visible)for(const i of $('application-styles').querySelectorAll('input'))i.checked=false;
  }
- if(!/^[0-9a-f]{64}$/.test(token)){status.textContent='Подання заявки доступне за запрошенням від адміністратора VA. Перейдіть за отриманим посиланням.';return;}
+ if(token!==null&&!/^[0-9a-f]{64}$/.test(token)){status.textContent='Подання заявки доступне за запрошенням від адміністратора VA. Перейдіть за отриманим посиланням.';return;}
  try{
   config=readConfig();
   const data=await rpc('application_form',{p_token:token});
-  if(!data?.available){status.textContent='Це запрошення більше не діє або вичерпано ліміт заявок. Зверніться до адміністратора VA.';return;}
+  if(!data?.available){status.textContent=token===null?'Прийом заявок тимчасово недоступний. Спробуйте пізніше.':'Це запрошення більше не діє або вичерпано ліміт заявок. Зверніться до адміністратора VA.';return;}
   if(!Array.isArray(data.types)||!Array.isArray(data.music_styles))throw Error('BAD_RESPONSE');
   const names={culture:'Культурні установи',education:'Мистецька освіта',creative:'Творчі учасники',professional:'Професійні послуги',media:'Медіа та спільноти'};
   for(const [key,label] of Object.entries(names)){
@@ -45,8 +46,8 @@
   }
   for(const t of data.music_styles)row(t,$('application-styles'));
   $('application-types').addEventListener('change',refreshStyles);refreshStyles();
-  status.textContent='Запрошення активне. Заповніть коротку анкету.';form.hidden=false;
- }catch{hide();status.textContent='Не вдалося перевірити запрошення. Оновіть сторінку або зверніться до адміністратора VA.';return;}
+  status.textContent=token===null?'Заповніть анкету. Після перевірки заявки ви отримаєте доступ до кабінету.':'Запрошення активне. Заповніть коротку анкету.';form.hidden=false;
+ }catch{hide();status.textContent='Не вдалося завантажити анкету. Оновіть сторінку або спробуйте пізніше.';return;}
  form.addEventListener('submit',async ev=>{
    ev.preventDefault();if(busy)return;
    const types=checked('application-types');
@@ -60,7 +61,8 @@
     if(data?.status==='received'){
       form.reset();hide();status.textContent='';$('apply-complete').hidden=false;
       try{history.replaceState(null,'',location.pathname);}catch{}
-    }else if(data?.status==='unavailable'){hide();status.textContent='Запрошення більше не діє. Зверніться до адміністратора.';}
+    }else if(data?.status==='rate_limited'){message.textContent='Досягнуто тимчасового ліміту заявок. Спробуйте завтра.';}
+    else if(data?.status==='unavailable'){hide();status.textContent=token===null?'Прийом заявок тимчасово недоступний. Спробуйте пізніше.':'Запрошення більше не діє. Зверніться до адміністратора.';}
     else throw Error('BAD_RESPONSE');
    }catch{message.textContent='Заявку не вдалося надіслати. Перевірте поля та інтернет, повторіть спробу.';}
    finally{busy=false;submit.disabled=false;}

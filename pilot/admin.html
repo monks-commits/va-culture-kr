@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#f9f7f1">
 <title>Кабінет адміністратора — VA Культурний простір</title>
 <link rel="stylesheet" href="../shared/styles.css?v=011">
-<link rel="stylesheet" href="pilot.css?v=020">
+<link rel="stylesheet" href="pilot.css?v=022">
 <script defer src="config.js"></script>
-<script defer src="pilot.js?v=020"></script>
+<script defer src="pilot.js?v=022"></script>
 </head>
 <body data-entry="city">
 <div class="demo-bar" id="cabinet-bar">VA · Кабінет адміністратора</div>
@@ -43,6 +43,7 @@
 <div class="hero-actions"><button id="switch-cabinet" class="action secondary" type="button" hidden>Змінити організацію</button><button id="sign-out" class="action secondary" type="button">Вийти</button></div>
 </div>
 <div id="cabinet-choice" hidden><h2 id="workspace-choice-title">Оберіть організацію</h2><div id="roles"></div></div>
+<div id="workspace-switch" class="field workspace-switch" hidden><label for="workspace-select">Роль</label><select id="workspace-select"></select></div>
 <div class="account-controls"><button id="refresh-context" class="link-button" type="button">Перевірити права ще раз</button></div>
 <nav id="cabinet-nav" class="cabinet-dashboard" aria-label="Дії кабінету" hidden>
 <div id="nav-intake" class="workflow-group" hidden>
@@ -146,8 +147,8 @@
 <div id="catalog-panel" class="section" hidden><h3>Внутрішній перегляд опублікованих подій</h3><p class="meta">Прогноз на 30 днів для внутрішнього перегляду. Публічна афіша містить тільки події з окремим дозволом адміністратора.</p><button id="catalog" type="button" class="action secondary">Перевірити афішу пілота</button><p id="catalog-message" role="status"></p><div id="catalog-list"></div></div>
 </section>
 </section>
-<div class="notice"><strong>Безпека пілота.</strong> Пароль передається через HTTPS лише до сервера VA; токен перебуває у пам’яті сторінки. Після перезавантаження потрібно увійти повторно. Права визначає сервер, а не перемикачі інтерфейсу. Заявки приймаються за запрошенням. Самостійне призначення прав відсутнє.</div>
+<div class="notice"><strong>Безпека пілота.</strong> Пароль передається через HTTPS лише до сервера VA; токен перебуває у пам’яті сторінки. Після перезавантаження потрібно увійти повторно. Права визначає сервер, а не перемикачі інтерфейсу. Заявки приймаються з сайту або за запрошенням. Самостійне призначення прав відсутнє.</div>
 <noscript><p class="notice">Для входу потрібен JavaScript.</p></noscript>
 </main>
-<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Кабінет адміністратора · 0.20</p><a href="../index.html">На головну</a></div></footer>
+<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Кабінет адміністратора · 0.22</p><a href="../index.html">На головну</a></div></footer>
 </body></html>
