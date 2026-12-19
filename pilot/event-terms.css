@@ -1,0 +1,8 @@
+.pilot #event-terms-fields{padding:14px;border:1px solid var(--line);border-radius:6px;margin:10px 0 18px}
+.pilot .event-declaration{display:flex;align-items:flex-start;gap:10px;padding:12px;margin:10px 0;border:1px solid var(--line);border-radius:5px;line-height:1.45}
+.pilot .event-declaration input[type=checkbox]{flex:none;width:19px;height:19px;margin:3px 0 0;accent-color:var(--accent)}
+.pilot #event-review-terms{border:1px solid var(--line);border-radius:5px;padding:12px;margin:12px 0;overflow-wrap:anywhere}
+.pilot #event-review-terms:empty{display:none}
+.pilot #event-review-terms p{margin:5px 0}
+.pilot #event-review-terms a{overflow-wrap:anywhere}
+.pilot #event-free-fields[hidden],.pilot #event-paid-fields[hidden],.pilot #event-external-fields[hidden],.pilot #event-review-confirmation[hidden],.pilot #event-contract-field[hidden],.pilot .session-form label[hidden],.pilot .session-form input[hidden]{display:none!important}

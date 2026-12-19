@@ -12,8 +12,9 @@
 <link rel="stylesheet" href="pilot.css?v=022">
 <link rel="stylesheet" href="participant-roadmap.css?v=024">
 <script defer src="config.js"></script>
-<script defer src="pilot.js?v=027"></script>
+<script defer src="pilot.js?v=028"></script>
 <link rel="stylesheet" href="profile.css?v=027">
+<link rel="stylesheet" href="event-terms.css?v=028">
 </head>
 <body data-entry="participant" data-cabinet="login">
 <div class="demo-bar" id="cabinet-bar">VA · Кабінет учасника</div>
@@ -178,7 +179,23 @@
 <button id="new-event" class="action" type="button">Нова подія</button>
 <form id="draft-form" hidden autocomplete="off" class="draft-form">
 <h3 id="draft-heading">Нова подія</h3>
-<div class="field"><label for="org">Організатор</label><select id="org" required></select></div>
+<div class="field"><label for="org">Фактичний організатор</label><select id="org" required></select></div>
+<div id="event-terms-fields">
+<div class="field"><label for="event-mode">Тип події та підстава розміщення *</label><select id="event-mode" required><option value="">Оберіть варіант</option><option value="free">Безоплатна подія</option><option value="va_sale">Платна · продаж квитків через VA</option><option value="paid_ad">Платна · продаж без участі VA (реклама)</option></select></div>
+<div class="field"><label for="event-production">Характер події *</label><select id="event-production" required><option value="">Оберіть варіант</option><option value="own">Власна / репертуарна</option><option value="guest">Гастрольна / запрошена (ми є організатором)</option></select></div>
+<p class="meta" id="event-organizer-note">Організатор — ваша організація, майданчик — місце проведення. Якщо ви лише надаєте приміщення в оренду, заявку має подати фактичний організатор.</p>
+<label class="check event-declaration"><input type="checkbox" id="event-organizer-confirm" required><span>Підтверджую: наша організація є організатором цієї події та відповідає за достовірність відомостей і умови відвідування.</span></label>
+<div id="event-free-fields" hidden>
+<div class="field"><label for="event-free-kind">Умови відвідування</label><select id="event-free-kind"><option value="open_entry">Вільний вхід</option><option value="va_registration">Безоплатна реєстрація VA (після підключення)</option></select></div>
+<label class="check event-declaration"><input type="checkbox" id="event-free-confirm"><span>Підтверджую, що відвідування не потребує жодної обов’язкової оплати: готівкою, переказом, внеском, обов’язковим донатом чи придбанням іншої послуги. У разі порушення VA може зняти подію з афіші й обмежити безоплатне розміщення.</span></label>
+</div>
+<div id="event-paid-fields" hidden>
+<div class="form-grid"><div class="field"><label for="event-price-from">Ціна квитка від, грн *</label><input id="event-price-from" type="number" min="0.01" max="9999999.99" step="0.01"></div><div class="field"><label for="event-price-to">До, грн (необов’язково)</label><input id="event-price-to" type="number" min="0.01" max="9999999.99" step="0.01"></div></div>
+<div id="event-external-fields" class="field" hidden><label for="event-seller">Хто продає квитки (оператор / каса) *</label><input id="event-seller" maxlength="200"></div>
+</div>
+<p id="event-mode-note" class="meta"></p>
+<div class="field"><label for="event-evidence">Посилання на інформацію організатора (за наявності)</label><input id="event-evidence" type="url" maxlength="1000" placeholder="https://…"><p class="meta">Для перевірки адміністратором; не є посиланням для купівлі квитків.</p></div>
+</div>
 <div class="field"><label for="venue">Майданчик</label><select id="venue" required></select></div>
 <div class="field"><label for="title">Назва події</label><input id="title" required minlength="3" maxlength="200" placeholder="[ПІЛОТ] Тестова подія"></div>
 <div class="form-grid"><div class="field"><label for="genre">Жанр</label><input id="genre" required maxlength="80" placeholder="Виставка"></div><div class="field"><label for="age">Вікова позначка (необов’язково)</label><input id="age" maxlength="40"></div></div>
@@ -194,8 +211,13 @@
 <h3>Події та версії</h3>
 <div id="revision-list"></div>
 <div id="review-panel" hidden class="draft-form"><h3>Рішення модератора</h3><p id="review-title"></p>
-<div class="field"><label for="review-note">Коментар (для повернення або зняття з публікації — обов’язковий)</label><textarea id="review-note" maxlength="1000" rows="3"></textarea></div>
-<div class="hero-actions"><button id="review-approve" type="button" class="action">Схвалити</button><button id="review-return" type="button" class="action secondary">Повернути</button><button id="review-publish" type="button" class="action">Опублікувати в пілоті</button><button id="review-withdraw" type="button" class="action secondary">Зняти з публікації</button><button id="review-cancel" type="button" class="link-button">Закрити</button></div>
+<div id="event-review-terms"></div>
+<div id="event-review-confirmation" hidden>
+<div class="field" id="event-contract-field" hidden><label id="event-contract-label" for="event-contract-ref">Номер / реквізити укладеного договору *</label><input id="event-contract-ref" maxlength="200" autocomplete="off"></div>
+<label class="check event-declaration"><input type="checkbox" id="event-review-confirm"><span id="event-review-check-label">Підтверджую, що перевірив умови та організатора.</span></label>
+</div>
+<div class="field"><label for="review-note">Коментар / результат перевірки (для рішення обов’язковий)</label><textarea id="review-note" maxlength="1000" rows="3"></textarea></div>
+<div class="hero-actions"><button id="review-approve" type="button" class="action">Схвалити</button><button id="review-return" type="button" class="action secondary">Повернути</button><button id="review-publish" type="button" class="action">Опублікувати в пілоті</button><button id="review-withdraw" type="button" class="action secondary">Зняти з публікації</button><button id="review-violation" type="button" class="action secondary" hidden>Зафіксувати порушення</button><button id="review-release-hold" type="button" class="action secondary" hidden>Зняти обмеження</button><button id="review-cancel" type="button" class="link-button">Закрити</button></div>
 <p id="review-message" role="status"></p></div>
 <div id="catalog-panel" class="section" hidden><h3>Внутрішній перегляд опублікованих подій</h3><p class="meta">Прогноз на 30 днів для внутрішнього перегляду. Публічна афіша містить тільки події з окремим дозволом адміністратора.</p><button id="catalog" type="button" class="action secondary">Перевірити афішу пілота</button><p id="catalog-message" role="status"></p><div id="catalog-list"></div></div>
 </section>
@@ -203,5 +225,5 @@
 
 <noscript><p class="notice">Для входу потрібен JavaScript.</p></noscript>
 </main>
-<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Кабінет учасника · 0.27</p><a href="../index.html">На головну</a></div></footer>
+<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Кабінет учасника · 0.28</p><a href="../index.html">На головну</a></div></footer>
 </body></html>
