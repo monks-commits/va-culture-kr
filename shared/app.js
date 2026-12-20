@@ -56,9 +56,60 @@
     new MutationObserver(scanPosters).observe(document.body,{childList:true,subtree:true});
   }
   const sort=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
-  const nav=[['home','Головна',root+'index.html'],['afisha','Афіша',href('afisha')],['directions','Каталог учасників',href('directions')],['weekend','Вихідні на районі',href('weekend')],['routes','Маршрут',href('routes')],['venues','Майданчики',href('venues')]];
-  el('site-header').innerHTML=(isLive?'<div class="demo-bar">Пілотний запуск · підтверджені публікації учасників</div>':'<div class="demo-bar">Демонстраційний режим · приклади, не чинна афіша</div>')+'<header class="site-header"><div class="wrap header-inner"><a class="brand" href="'+root+'index.html"><span class="mark">VA</span><span>Культурний простір<br>Кривого Рогу</span></a><nav class="nav" aria-label="Основне меню">'+nav.map(([id,label,url])=>'<a '+(id===page||(id==='directions'&&page==='participant')||(id==='venues'&&['venue','venue-type'].includes(page))?'aria-current="page" ':'')+'href="'+url+'">'+label+'</a>').join('')+'<a href="'+V.links.club+'">Клуб</a></nav><a class="action" href="'+root+'pilot/participant.html'+'">Вхід для учасників</a></div></header>';
+  const nav=[['home','Головна',root+'index.html'],['afisha','Афіша',href('afisha')],['together','На події разом','https://vash-admin.com/club/?section=together'],['offers','Акції та розіграші','https://vash-admin.com/club/?section=offers'],['directions','Учасники',href('directions')],['weekend','Вихідні на районі',href('weekend')],['routes','Маршрут',href('routes')]];
+  el('site-header').innerHTML=(isLive?'<div class="demo-bar">Пілотний запуск · підтверджені публікації учасників</div>':'<div class="demo-bar">Демонстраційний режим · приклади, не чинна афіша</div>')+'<header class="site-header"><div class="wrap header-inner"><a class="brand" href="'+root+'index.html"><span class="mark">VA</span><span>Культурний простір<br>Кривого Рогу</span></a><nav class="nav" aria-label="Основне меню">'+nav.map(([id,label,url])=>'<a '+(['together','offers'].includes(id)?'class="club-benefit" data-club-benefit="'+id+'" ':'')+(id===page||(id==='directions'&&['participant','venues','venue','venue-type'].includes(page))?'aria-current="page" ':'')+'href="'+url+'">'+label+'</a>').join('')+'<a href="'+V.links.club+'">Клуб</a></nav><a class="action" href="'+root+'pilot/participant.html'+'">Вхід для учасників</a></div></header>';
   el('site-footer').innerHTML='<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Незалежна культурна платформа</p><div class="footer-links"><a href="'+V.links.main+'">Ваш Адмін</a><a href="'+V.links.tickets+'">Квитковий сервіс</a><a href="'+V.links.club+'">Клуб</a><a href="'+V.links.transport+'">Міський транспорт</a></div></div></footer>';
+  // A brief introduction to Club benefits. Links still work directly if dialogs are unsupported.
+  const benefitDialog=document.createElement('dialog');
+  if(typeof benefitDialog.showModal==='function'){
+    const benefits={
+      together:{
+        title:'На події разом',
+        intro:'Немає з ким піти на виставу, концерт, виставку чи іншу культурну подію?',
+        items:['Знайомтеся з людьми зі спільними інтересами.','Створюйте власний культурний портрет.','Запрошуйте на події та спілкуйтеся приватно.'],
+        note:'Пошук компанії доступний підтвердженим учасникам Клубу «Ваш Адмін».',
+        action:'Знайти компанію',url:'https://vash-admin.com/club/?section=together'
+      },
+      offers:{
+        title:'Акції та розіграші',
+        intro:'Відкрийте можливості Клубу «Ваш Адмін».',
+        items:['Розіграші квитків.','Спеціальні пропозиції.','Клубні привілеї.'],
+        note:'Переглядайте актуальні пропозиції та умови участі.',
+        action:'Переглянути пропозиції',url:'https://vash-admin.com/club/?section=offers'
+      }
+    };
+    benefitDialog.id='va-club-benefit-dialog';
+    benefitDialog.className='va-club-benefit-dialog';
+    benefitDialog.setAttribute('aria-labelledby','va-benefit-title');
+    benefitDialog.setAttribute('aria-describedby','va-benefit-intro');
+    document.body.append(benefitDialog);
+    let benefitTrigger=null;
+    document.querySelectorAll('a[data-club-benefit]').forEach(a=>a.setAttribute('aria-haspopup','dialog'));
+    document.addEventListener('click',ev=>{
+      const link=ev.target.closest?.('a[data-club-benefit]');
+      if(!link||ev.defaultPrevented||ev.button!==0||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
+      const benefit=benefits[link.dataset.clubBenefit];
+      if(!benefit||benefitDialog.open)return;
+      benefitDialog.innerHTML='<button class="dialog-close" type="button" aria-label="Закрити" autofocus>×</button>'
+        +'<h2 id="va-benefit-title">'+e(benefit.title)+'</h2>'
+        +'<p id="va-benefit-intro">'+e(benefit.intro)+'</p>'
+        +'<ul>'+benefit.items.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul>'
+        +'<p class="meta va-benefit-note">'+e(benefit.note)+'</p>'
+        +'<div class="va-benefit-actions"><a class="action" href="'+e(benefit.url)+'">'+e(benefit.action)+' →</a>'
+        +'<a class="action secondary" href="https://vash-admin.com/club/#join">Отримати клубну картку</a></div>';
+      benefitDialog.querySelector('button').addEventListener('click',()=>benefitDialog.close());
+      try{benefitDialog.showModal();benefitTrigger=link;ev.preventDefault();}catch{/* Direct link is the fallback. */}
+    });
+    benefitDialog.addEventListener('click',ev=>{
+      if(ev.target!==benefitDialog)return;
+      const r=benefitDialog.getBoundingClientRect();
+      if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)benefitDialog.close();
+    });
+    benefitDialog.addEventListener('close',()=>{
+      if(benefitTrigger?.isConnected)benefitTrigger.focus({preventScroll:true});
+      benefitTrigger=null;
+    });
+  }
   // Directions and participant views load filtered data in directions.js.
   if(!isLive||['directions','participant'].includes(page))return;
   if(!window.VA_PUBLIC){const notice=document.createElement('p');notice.className='notice';notice.textContent='Оновіть сторінку: публічний каталог ще не завантажився.';document.querySelector('main').prepend(notice);return;}
