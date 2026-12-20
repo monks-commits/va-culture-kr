@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="../shared/organization-card.css?v=035">
 <link rel="stylesheet" href="event-terms.css?v=028">
 <link rel="stylesheet" href="service-shop.css?v=032">
+<link rel="stylesheet" href="participant-entry.css?v=040">
 </head>
 <body data-entry="participant" data-cabinet="login">
 <div class="demo-bar" id="cabinet-bar">VA · Кабінет учасника</div>
@@ -26,6 +27,13 @@
 </div></header>
 <main class="wrap pilot">
 <section class="page-head" id="cabinet-header"><h1 id="cabinet-title">Кабінет учасника</h1><p id="cabinet-description">Ваші організації та події. Увійдіть під обліковим записом представника.</p></section>
+<section class="workspace-panel participant-welcome" id="participant-welcome" aria-labelledby="participant-welcome-title">
+<h2 id="participant-welcome-title">Запрошуємо до Культурного простору!</h2>
+<p><strong>VA — Культурний простір Кривого Рогу</strong> — незалежна інформаційна платформа, створена для об’єднання всіх, хто пов’язаний із культурою, та зручного пошуку містянами інформації про культурне життя міста.</p>
+<p>Наша платформа допоможе вам готувати заходи за допомогою сучасних цифрових інструментів, публікувати афіші, розповідати про себе та свою творчість, знайомити з нею нових глядачів і формувати власну постійну аудиторію.</p>
+<p>Для всіх охочих стати учасниками Простору реєстрація, розміщення інформації про себе, посилань на ваші групи, сторінки й канали, а також публікація безоплатних заходів в афіші — <strong>БЕЗКОШТОВНІ</strong>.</p>
+<div class="hero-actions"><a class="action" href="../apply/index.html">Стати учасником Простору</a></div>
+</section>
 <div class="workspace-panel" id="config-panel" role="status">
 <h2>Підключення до сервісу</h2>
 <p id="config-message">Перевіряємо налаштування…</p>
@@ -39,7 +47,7 @@
 <p id="login-message" class="workspace-message" role="status"></p>
 <div class="hero-actions"><button id="sign-in" class="action" type="submit">Увійти</button></div>
 </form>
-<div class="registration-option"><p>Ще не зареєстровані?</p><a class="action secondary" href="../apply/index.html">Подати заявку на реєстрацію</a></div>
+
 <details class="login-security"><summary>Безпека входу</summary><p>Пароль передається через HTTPS на підтверджений сервер VA:</p><p id="login-origin" class="origin"></p><p>Права перевіряє сервер. Після перезавантаження потрібно увійти повторно.</p></details>
 </section>
 <section class="workspace-panel" id="session-panel" hidden>

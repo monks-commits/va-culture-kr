@@ -1,0 +1,20 @@
+/* Public information and the existing authenticated login. No role changes. */
+body[data-entry=participant] #participant-welcome{display:none}
+body[data-entry=participant][data-cabinet=login] #participant-welcome{display:block}
+body[data-entry=participant][data-cabinet=login] .pilot{max-width:1000px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:20px;padding-top:28px}
+body[data-entry=participant][data-cabinet=login] #participant-welcome{grid-column:1;grid-row:1;padding:26px;margin:0;min-width:0}
+body[data-entry=participant][data-cabinet=login] #config-panel,
+body[data-entry=participant][data-cabinet=login] #login-panel{grid-column:2;grid-row:1;min-width:0;margin:0}
+body[data-entry=participant] #participant-welcome h2{font:400 clamp(1.65rem,3vw,2.1rem)/1.2 var(--serif);margin:0 0 16px}
+body[data-entry=participant] #participant-welcome p{margin:0 0 15px;line-height:1.6;font-size:1rem}
+body[data-entry=participant] #participant-welcome .hero-actions{margin:20px 0 0}
+body[data-entry=participant] #participant-welcome .action{display:inline-flex;white-space:normal;text-align:center}
+@media(max-width:720px){
+ body[data-entry=participant][data-cabinet=login] .pilot{display:flex;flex-direction:column;max-width:460px;gap:15px;padding-top:16px}
+ body[data-entry=participant][data-cabinet=login] #participant-welcome,
+ body[data-entry=participant][data-cabinet=login] #login-panel,
+ body[data-entry=participant][data-cabinet=login] #config-panel{width:100%;padding:18px}
+ body[data-entry=participant][data-cabinet=login] #login-panel,
+ body[data-entry=participant][data-cabinet=login] #config-panel{order:-1}
+ body[data-entry=participant] #participant-welcome .action{width:100%}
+}
