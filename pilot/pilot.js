@@ -84,8 +84,8 @@
       if(rpc&&/\/(participant_(submit|cancel)_directory|participant_submit_profile_card|admin_review_directory)$/.test(path)){
         try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_DIRECTORY_[A-Z_]+|VA019_(URL|IMAGE|INVALID))$/.test(data.message))err.directoryCode=data.message;}catch{}
       }
-      if(rpc&&/\/(save_draft|submit_revision|review_revision|publish_revision|admin_set_public_visibility|admin_confirm_event_terms|admin_record_free_violation|admin_release_free_hold)$/.test(path)){
-        try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_EVENT_[A-Z_]+|VA018_POSTER_[A-Z_]+|VA_CULTURE_ACTION_NOT_VERIFIED)$/.test(data.message))err.eventCode=data.message;}catch{}
+      if(rpc&&/\/(save_draft|submit_revision|review_revision|publish_revision|admin_set_public_visibility|admin_confirm_event_terms|admin_publish_event|admin_record_free_violation|admin_release_free_hold)$/.test(path)){
+        try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_EVENT_[A-Z_]+|VA018_POSTER_[A-Z_]+|VA_CULTURE_(?:ACTION_NOT_VERIFIED|FUTURE_SESSION_REQUIRED|VENUE_UNAVAILABLE|NEWER_REVISION_PUBLISHED|BAD_TRANSITION))$/.test(data.message))err.eventCode=data.message;}catch{}
       }
       if(rpc&&/\/sale_[a-z_]+$/.test(path)){try{const data=await res.json();if(typeof data.message==='string'&&/^VA_SALE_[A-Z_]+$/.test(data.message))err.saleCode=data.message;}catch{}}
       if(rpc&&/\/shop_[a-z0-9_]+$/.test(path)){
@@ -99,7 +99,7 @@
   }
   function rpc(name,params={}){
     if(!token||Date.now()>=expires)throw Error('EXPIRED');
-    if(!['my_context','list_revisions','workspace_options','save_draft','save_draft_with_poster','event_get_poster','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_card','directory_card_preview','participant_submit_profile_card','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order','sale_submit_request','sale_list_requests','sale_get_poster','sale_review_request','sale_cancel_request'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['my_context','list_revisions','workspace_options','save_draft','save_draft_with_poster','event_get_poster','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_card','directory_card_preview','participant_submit_profile_card','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_publish_event','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order','sale_submit_request','sale_list_requests','sale_get_poster','sale_review_request','sale_cancel_request'].includes(name))throw Error('NOT_ALLOWED');
     return request('/rest/v1/rpc/'+name,params,token,true);
   }
   function safeError(err, phase){
@@ -254,6 +254,12 @@
     VA_EVENT_CONTRACT_REQUIRED:'Потрібні реквізити укладеного договору. Для безоплатної події договір не зазначається.',
     VA_EVENT_FREE_HOLD:'Безоплатне розміщення організації обмежене. Зверніться до адміністратора.',
     VA_EVENT_REASON_REQUIRED:'Вкажіть обґрунтовану причину (від 5 символів).',
+    VA_EVENT_ORGANIZER_UNAVAILABLE:'Організатор неактивний.',
+    VA_EVENT_VENUE_NOT_PUBLIC:'Майданчик або його власник не відкриті для публічного показу.',
+    VA_CULTURE_FUTURE_SESSION_REQUIRED:'Потрібен майбутній сеанс.',
+    VA_CULTURE_VENUE_UNAVAILABLE:'Організатор або майданчик неактивні.',
+    VA_CULTURE_NEWER_REVISION_PUBLISHED:'Вже опубліковано новішу версію.',
+    VA_CULTURE_BAD_TRANSITION:'Стан змінився. Оновіть список.',
     VA_EVENT_STATUS_CHANGED:'Стан змінився. Оновіть список.',
     VA_CULTURE_ACTION_NOT_VERIFIED:'Потрібне підтверджене посилання або підключений сеанс VA. Внутрішні редактори залишаються у VA.'
   };
@@ -338,7 +344,7 @@
     const t=r.terms,box=$('event-review-terms');box.replaceChildren();renderEventTerms(box,r,true);
     const confirmable=!!t&&isAdmin()&&r.status==='submitted';
     flip('event-review-confirmation',confirmable);flip('event-contract-field',confirmable&&t.placement_mode!=='free');
-    $('event-contract-ref').value='';$('event-review-confirm').checked=false;
+    $('event-contract-ref').value='';
     if(confirmable){
       const type=t.placement_mode;
       msg('event-contract-label',type==='va_sale'?'Реквізити укладеного договору на продаж квитків *':'Реквізити укладеного договору на розміщення реклами *');
@@ -434,7 +440,7 @@
     if(busy||!isAdmin())return;
     const id=kind==='event'?record.event_id:record.id;
     const noun=kind==='organization'?'профіль учасника':kind==='venue'?'картку майданчика':'подію';
-    const question=show?'Дозволити публічний показ «'+(record.name||record.title)+'»? Перевірте, що дані призначені для відкритого доступу.':'Приховати '+noun+' з публічного сайту?'+(kind==='organization'||kind==='venue'?' Пов’язані події також не відображатимуться.':'');
+    const question=show?'Дозволити публічний показ «'+(record.name||record.title)+'»? Перевірте, що дані призначені для відкритого доступу.':'Приховати '+noun+' з публічного сайту?'+(kind==='organization'?' Самостійно опубліковані події на відкритих майданчиках можуть залишатися в афіші.':kind==='venue'?' Пов’язані події також не відображатимуться.':'');
     if(!confirm(question))return;
     const target=kind==='event'?'read-message':'directory-message';
     const success=show?'Дозвіл на публічний показ надано.':'Публічний показ вимкнено.';
@@ -451,7 +457,8 @@
     if(busy||!isModerator())return;
     closeDraft();selectedReview=r;msg('review-title',r.title+' · Версія '+r.revision_no);$('review-note').value='';msg('review-message','');
     flip('review-approve',r.status==='submitted');flip('review-return',r.status==='submitted');
-    flip('review-publish',r.status==='approved'&&!r.published);flip('review-withdraw',r.published);
+    flip('review-publish',isAdmin()&&r.status==='approved'&&!r.is_public);flip('review-withdraw',r.published);
+    $('review-note-field').open=false;flip('review-note-field',r.status==='submitted'||r.published||isAdmin()&&r.free_hold||isAdmin()&&r.terms?.confirmed);
     setupEventReview(r);
     const poster=$('event-review-poster');poster.replaceChildren();
     if(r.poster_available)poster.append(button('Переглянути афішу',()=>eventPosterPreview(r.revision_id,poster)));
@@ -465,7 +472,7 @@
     $('revision-list').replaceChildren();
     for(const r of data){
       const node=make('article'),venue=options?.venues.find(v=>v.id===r.venue_id);
-      node.append(make('strong',r.title),make('p',(statusNames[r.status]||r.status)+(r.published?' · Опубліковано в пілоті':'')+(r.is_public?' · Дозволено показ на сайті':'')+' · Версія '+r.revision_no,'meta'),
+      node.append(make('strong',r.title),make('p',(statusNames[r.status]||r.status)+(r.is_public?' · В афіші':r.published?' · Очікує публікації в афіші':'')+' · Версія '+r.revision_no,'meta'),
         make('p',(venue?.name||'Майданчик')+' · '+r.genre,'meta'),make('p',r.description,'revision-details'));
       if(eventTermsEnabled)renderEventTerms(node,r);
       if(r.poster_available){const poster=make('div',undefined,'event-poster-preview');poster.append(button('Переглянути афішу',()=>eventPosterPreview(r.revision_id,poster)));node.append(poster);}
@@ -478,10 +485,6 @@
       }
       if(canEdit(r)&&['approved','withdrawn'].includes(r.status))actions.append(button('Нова версія',()=>openDraft(r,true)));
       if(isModerator()&&(r.status==='submitted'||r.status==='approved'||r.published||isAdmin()&&r.free_hold))actions.append(button('Рішення модератора',()=>openReview(r),'action'));
-      if(isAdmin()&&r.published&&r.status==='approved'&&typeof r.is_public==='boolean'){
-        actions.append(visibilityButton('event',r));
-        if(!r.is_public)node.append(make('p','Для публічного показу спочатку відкрийте профіль організатора і майданчик.','meta'));
-      }
       if(actions.children.length)node.append(actions);$('revision-list').append(node);
     }
   }
@@ -538,25 +541,24 @@
   $('review-cancel').addEventListener('click',()=>{if(!busy)closeReview();});
   async function reviewAction(action){
     const r=selectedReview;if(!r||!isModerator()||busy)return;
-    const note=$('review-note').value.trim();
-    if(['return','withdraw'].includes(action)&&!note){msg('review-message','Введіть обов’язковий коментар.');return;}
-    if(action==='publish'&&!confirm('Опублікувати схвалену версію у внутрішньому каталозі пілота?'))return;
+    const note=$('review-note').value.trim()||({return:'Потрібне доопрацювання.',withdraw:'Знято з публікації адміністратором.'}[action]||'');
     let eventArgs=null;
+    if(action==='publish'&&isAdmin())eventArgs=['admin_publish_event',{p_revision:r.revision_id,p_contract_ref:null}];
     if(eventTermsEnabled){
       if(action==='approve'){
         if(!isAdmin()||!r.terms)return;
         const ref=$('event-contract-ref').value.trim();
-        if(!$('event-review-confirm').checked||note.length<5){msg('review-message','Підтвердьте перевірку та введіть результат (від 5 символів).');return;}
         if(r.terms.placement_mode!=='free'&&!ref){msg('review-message','Вкажіть реквізити укладеного договору.');return;}
-        eventArgs=['admin_confirm_event_terms',{p_revision:r.revision_id,p_contract_ref:r.terms.placement_mode==='free'?null:ref,p_note:note,p_confirm:true}];
+        eventArgs=['admin_publish_event',{p_revision:r.revision_id,p_contract_ref:r.terms.placement_mode==='free'?null:ref}];
       }else if(action==='violation'||action==='release-hold'){
-        if(!isAdmin()||note.length<5){msg('review-message','Вкажіть підтверджену причину (від 5 символів).');return;}
+        if(!isAdmin()||note.length<5){$('review-note-field').open=true;msg('review-message','Для фіксації порушення або зняття обмеження потрібна фактична причина.');$('review-note').focus();return;}
         if(!confirm(action==='violation'?'Зафіксувати підтверджений факт порушення, зняти цю подію з публікації та обмежити нові безоплатні розміщення організатора?':'Зняти обмеження нових безоплатних розміщень? Попереднє порушення залишиться в історії.'))return;
         eventArgs=action==='violation'?['admin_record_free_violation',{p_revision:r.revision_id,p_reason:note}]:['admin_release_free_hold',{p_city:'kr',p_org:r.organization_id,p_reason:note}];
       }
     }
     const args=eventArgs||(action==='publish'?['publish_revision',{p_revision:r.revision_id}]:action==='withdraw'?['withdraw_publication',{p_event:r.event_id,p_note:note}]:['review_revision',{p_revision:r.revision_id,p_decision:action,p_note:note||null}]);
-    if(await mutation(...args,'review-message','Операція виконана.')){closeReview();await loadWorkspace('Операція виконана.');$('catalog-list').replaceChildren();msg('catalog-message','');}
+    const success=['approve','publish'].includes(action)&&eventArgs?.[0]==='admin_publish_event'?'Подію опубліковано в афіші.':'Операція виконана.';
+    if(await mutation(...args,'review-message',success)){closeReview();await loadWorkspace(success);$('catalog-list').replaceChildren();msg('catalog-message','');}
   }
   if(eventTermsEnabled){
     $('event-mode').addEventListener('change',()=>{$('event-free-confirm').checked=false;updateEventMode();});

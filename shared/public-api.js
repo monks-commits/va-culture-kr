@@ -151,7 +151,7 @@
       .map(x=>{
         const d=new Date(x.starts_at),url=safeURL(x.action_url);
         return {id:x.session_id,eventId:x.event_id,title:x.title,venue:x.venue_id,venueName:x.venue_name,venueType:x.venue_type,
-          organizer:x.organizer_id,organizerName:x.organizer_name,district:x.district_name,type:x.genre,date:dateOf(d),time:timeOf(d),
+          organizer:x.organizer_id,organizerName:x.organizer_name,organizerProfilePublic:x.organizer_profile_public!==false,district:x.district_name,type:x.genre,date:dateOf(d),time:timeOf(d),
           startsAt:d.toISOString(),duration:x.duration_minutes,posterRevision:x.poster_available===true&&uuid(x.revision_id)?x.revision_id:null,free:['open_entry','va_registration'].includes(x.participation_kind),
           desc:x.description,age:x.age_rating,participation:{kind:x.participation_kind,verified:!!url,url}};
       }).filter(x=>x.participation.kind==='open_entry'||x.participation.verified);

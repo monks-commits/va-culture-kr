@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="pilot.css?v=022">
 <link rel="stylesheet" href="participant-roadmap.css?v=024">
 <script defer src="config.js"></script>
-<script defer src="pilot.js?v=035"></script>
+<script defer src="pilot.js?v=039"></script>
 <link rel="stylesheet" href="profile.css?v=027">
 <link rel="stylesheet" href="../shared/organization-card.css?v=035">
 <link rel="stylesheet" href="event-terms.css?v=028">
@@ -297,7 +297,7 @@
 </section>
 <section id="read-panel" class="section" hidden>
 <div class="section-head"><h2 id="events-heading">Події</h2><button id="load-revisions" class="action secondary" type="button">Оновити</button></div>
-<p class="meta">Відображаються лише дані, доступні за вашою роллю. Публічний показ вмикається окремо. Тестові записи залишайте прихованими.</p>
+<p class="meta">Перевірте подію перед публікацією. Тестові записи не публікуйте.</p>
 <p id="read-message" role="status"></p>
 <div id="editor-panel" hidden>
 <button id="new-event" class="action" type="button">Нова подія</button>
@@ -342,10 +342,10 @@
 <div id="event-review-terms"></div><div id="event-review-poster"></div>
 <div id="event-review-confirmation" hidden>
 <div class="field" id="event-contract-field" hidden><label id="event-contract-label" for="event-contract-ref">Номер / реквізити укладеного договору *</label><input id="event-contract-ref" maxlength="200" autocomplete="off"></div>
-<label class="check event-declaration"><input type="checkbox" id="event-review-confirm"><span id="event-review-check-label">Підтверджую, що перевірив умови та організатора.</span></label>
+<p class="meta" id="event-review-check-label"></p>
 </div>
-<div class="field"><label for="review-note">Коментар / результат перевірки (для рішення обов’язковий)</label><textarea id="review-note" maxlength="1000" rows="3"></textarea></div>
-<div class="hero-actions"><button id="review-approve" type="button" class="action">Схвалити</button><button id="review-return" type="button" class="action secondary">Повернути</button><button id="review-publish" type="button" class="action">Опублікувати в пілоті</button><button id="review-withdraw" type="button" class="action secondary">Зняти з публікації</button><button id="review-violation" type="button" class="action secondary" hidden>Зафіксувати порушення</button><button id="review-release-hold" type="button" class="action secondary" hidden>Зняти обмеження</button><button id="review-cancel" type="button" class="link-button">Закрити</button></div>
+<details id="review-note-field" hidden><summary>Додати пояснення</summary><div class="field"><label for="review-note">Пояснення для повернення / зняття / порушення</label><textarea id="review-note" maxlength="1000" rows="3"></textarea></div></details>
+<div class="hero-actions"><button id="review-approve" type="button" class="action">Схвалити та опублікувати</button><button id="review-return" type="button" class="action secondary">На доопрацювання</button><button id="review-publish" type="button" class="action">Опублікувати в афіші</button><button id="review-withdraw" type="button" class="action secondary">Зняти з публікації</button><button id="review-violation" type="button" class="action secondary" hidden>Зафіксувати порушення</button><button id="review-release-hold" type="button" class="action secondary" hidden>Зняти обмеження</button><button id="review-cancel" type="button" class="link-button" hidden>Закрити</button></div>
 <p id="review-message" role="status"></p></div>
 <div id="catalog-panel" class="section" hidden><h3>Внутрішній перегляд опублікованих подій</h3><p class="meta">Прогноз на 30 днів для внутрішнього перегляду. Публічна афіша Простору відображає дозволені події учасників та активовані підключені квиткові сеанси VA.</p><button id="catalog" type="button" class="action secondary">Перевірити афішу пілота</button><p id="catalog-message" role="status"></p><div id="catalog-list"></div></div>
 </section>
