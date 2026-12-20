@@ -12,8 +12,9 @@
 <link rel="stylesheet" href="pilot.css?v=022">
 <link rel="stylesheet" href="participant-roadmap.css?v=024">
 <script defer src="config.js"></script>
-<script defer src="pilot.js?v=033"></script>
+<script defer src="pilot.js?v=035"></script>
 <link rel="stylesheet" href="profile.css?v=027">
+<link rel="stylesheet" href="../shared/organization-card.css?v=035">
 <link rel="stylesheet" href="event-terms.css?v=028">
 <link rel="stylesheet" href="service-shop.css?v=032">
 </head>
@@ -230,6 +231,20 @@
 <div id="profile-org-fields">
 <fieldset><legend>Напрями діяльності (від 1 до 10)</legend><div id="profile-types" class="directory-types"></div></fieldset>
 <fieldset><legend>Музичні стилі (за потреби)</legend><div id="profile-styles" class="directory-types"></div></fieldset>
+<fieldset id="profile-card-fields" hidden><legend>Публічна картка учасника</legend>
+<p id="profile-card-notice" class="meta" role="status"></p>
+<div class="field"><label for="profile-card-description">Короткий опис діяльності</label><textarea id="profile-card-description" maxlength="1500" rows="4" placeholder="Розкажіть про організацію або творчий колектив"></textarea></div>
+<div class="field"><label for="profile-card-website">Сайт</label><input id="profile-card-website" type="url" maxlength="500" placeholder="https://…"></div>
+<div class="profile-card-links">
+<div class="field"><label for="profile-card-facebook">Facebook</label><input id="profile-card-facebook" type="url" maxlength="500" placeholder="https://…"></div>
+<div class="field"><label for="profile-card-instagram">Instagram</label><input id="profile-card-instagram" type="url" maxlength="500" placeholder="https://…"></div>
+<div class="field"><label for="profile-card-telegram">Telegram</label><input id="profile-card-telegram" type="url" maxlength="500" placeholder="https://…"></div>
+<div class="field"><label for="profile-card-youtube">YouTube</label><input id="profile-card-youtube" type="url" maxlength="500" placeholder="https://…"></div>
+</div>
+<div class="field"><label for="profile-card-file">Фото або логотип (PNG або JPEG, до 1 МБ)</label><input id="profile-card-file" type="file" accept="image/png,image/jpeg"><img id="profile-card-image" class="profile-card-image" alt="Попередній перегляд зображення" hidden><label class="check"><input id="profile-card-remove" type="checkbox"> Видалити поточне зображення</label></div>
+<p class="meta">Заповніть потрібні поля. Опис, посилання та фото будуть показані на сайті після схвалення змін адміністратором.</p>
+</fieldset>
+
 </div>
 <div id="profile-venue-fields" hidden>
 <div class="field"><label for="profile-venue-type">Тип майданчика</label><select id="profile-venue-type"></select></div>

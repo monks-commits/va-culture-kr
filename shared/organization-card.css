@@ -1,0 +1,20 @@
+/* VA Culture 019: existing directory profile extension, no global restyling. */
+#profile-card-fields{margin:16px 0;padding:16px;border:1px solid var(--line,#bdbdbd);border-radius:5px;min-width:0}
+#profile-card-fields legend{font-weight:650;padding:0 6px}
+#profile-card-fields .field{margin:10px 0}
+.profile-card-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.profile-card-image{display:block;width:auto;max-width:100%;max-height:240px;object-fit:contain;border-radius:4px;margin:8px 0;background:#fff}
+.profile-card-image[hidden]{display:none}
+.profile-card-extra{margin:12px 0;border-top:1px solid var(--line,#bdbdbd);padding-top:12px;overflow-wrap:anywhere}
+.profile-card-description,.org-card-public-description{white-space:pre-wrap;overflow-wrap:anywhere}
+.profile-card-link-text{overflow-wrap:anywhere}
+.org-card-public-list:empty{display:none}
+.org-card-public-list,.org-card-public-detail{margin-bottom:13px}
+.org-card-public-image{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:4px;background:var(--card,#fff);margin:0 0 14px}
+.org-card-public-detail{display:flow-root;margin-top:24px}
+.org-card-public-detail[hidden]{display:none}
+.org-card-public-detail>.org-card-public-image{float:left;width:min(34%,310px);max-height:310px;margin:0 24px 16px 0}
+.org-card-public-links{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:16px}
+.org-card-public-description{line-height:1.5;color:var(--ink)}
+.org-card-public-list .org-card-public-description{font-size:.92rem;margin-bottom:8px}
+@media(max-width:650px){.profile-card-links{grid-template-columns:1fr;gap:0}.org-card-public-detail>.org-card-public-image{float:none;width:100%;margin:0 0 16px;max-height:260px}}

@@ -41,10 +41,33 @@
   const api=window.VA_PUBLIC;
   const typeNames=o=>o.types.map(code=>types.find(t=>t.code===code)?.name||code);
   const styleNames=o=>o.music_styles.map(code=>styles.find(t=>t.code===code)?.name||code);
+  const cardLinkLabels={website:'Сайт',facebook:'Facebook',instagram:'Instagram',telegram:'Telegram',youtube:'YouTube'};
+  function fillOrganizationCard(target,data,full=false){
+    if(!data)return;
+    const d=data.details,fragment=document.createDocumentFragment();
+    if(data.image){const img=node('img',undefined,'org-card-public-image');img.src=data.image;img.alt='Фото або логотип учасника';img.loading='lazy';fragment.append(img);}
+    if(d.description)fragment.append(node('p',full?d.description:(d.description.length>180?d.description.slice(0,177)+'…':d.description),'org-card-public-description'));
+    if(full){const links=node('div',undefined,'org-card-public-links');for(const key of Object.keys(cardLinkLabels)){const url=api.safeURL(d[key]);if(url){const a=link(cardLinkLabels[key],url,'text-link');a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer';links.append(a);}}if(links.children.length)fragment.append(links);}
+    if(fragment.childNodes.length){target.append(fragment);target.hidden=false;}
+  }
+  // Bound concurrent image requests and lazy-load only visible catalog cards.
+  const cardQueue=[],cardCache=new Map();let cardActive=0;
+  function drainCardQueue(){
+    while(cardActive<3&&cardQueue.length){
+      const {id,target}=cardQueue.shift();if(!target.isConnected)continue;cardActive++;
+      let promise=cardCache.get(id);if(!promise){promise=api.organizationCard(id).catch(()=>null);cardCache.set(id,promise);if(cardCache.size>12)cardCache.delete(cardCache.keys().next().value);}
+      promise.then(data=>{if(target.isConnected)fillOrganizationCard(target,data);}).finally(()=>{cardActive--;drainCardQueue();});
+    }
+  }
+  const cardObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+    for(const e of entries)if(e.isIntersecting){cardObserver.unobserve(e.target);const visual=e.target.querySelector('.org-card-public-list');if(visual)cardQueue.push({id:visual.dataset.cardId,target:visual});}drainCardQueue();
+  },{rootMargin:'100px'}):null;
   const orgCard=o=>{
     const card=node('article',undefined,'participant-card'),name=node('h3');
     name.append(link(o.name,root+'participant/index.html?id='+encodeURIComponent(o.id)));
     card.append(name);
+    const visual=node('div',undefined,'org-card-public-list');visual.dataset.cardId=o.id;card.prepend(visual);
+    if(typeof api.organizationCard==='function'){if(cardObserver)cardObserver.observe(card);else queueMicrotask(()=>{cardQueue.push({id:o.id,target:visual});drainCardQueue();});}
     const labels=[...typeNames(o),...styleNames(o)];
     if(labels.length)card.append(node('p',labels.join(' · '),'meta'));
     card.append(link('Профіль →',root+'participant/index.html?id='+encodeURIComponent(o.id),'text-link'));
@@ -94,6 +117,8 @@
       target.replaceChildren(back,node('h1',o.name),node('p',typeNames(o).join(' · '),'meta'));
       if(o.music_styles.length)target.append(node('p',styleNames(o).join(' · '),'meta'));
       document.title=o.name+' — VA';
+      const visual=node('div',undefined,'org-card-public-detail');visual.hidden=true;target.append(visual);
+      if(typeof api.organizationCard==='function')api.organizationCard(id).then(data=>{if(visual.isConnected)fillOrganizationCard(visual,data,true);}).catch(()=>{});
       const [vs,es]=await Promise.all([api.venues({org:id}),api.events({org:id})]);
       const vSection=node('section',undefined,'section'),eSection=node('section',undefined,'section');
       vSection.append(node('h2','Майданчики'));eSection.append(node('h2','Найближчі події'));

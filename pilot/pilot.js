@@ -81,8 +81,8 @@
       if(rpc&&/\/admin_(review_application|connect_application|create_application_link|revoke_application_link|resolve_application|request_activation)$/.test(path)){
         try{const body=await res.json();if(typeof body.message==='string'&&/^VA_INTAKE_[A-Z_]+$/.test(body.message))err.intakeCode=body.message;}catch{}
       }
-      if(rpc&&/\/(participant_(submit|cancel)_directory|admin_review_directory)$/.test(path)){
-        try{const data=await res.json();if(typeof data.message==='string'&&/^VA_DIRECTORY_[A-Z_]+$/.test(data.message))err.directoryCode=data.message;}catch{}
+      if(rpc&&/\/(participant_(submit|cancel)_directory|participant_submit_profile_card|admin_review_directory)$/.test(path)){
+        try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_DIRECTORY_[A-Z_]+|VA019_(URL|IMAGE|INVALID))$/.test(data.message))err.directoryCode=data.message;}catch{}
       }
       if(rpc&&/\/(save_draft|submit_revision|review_revision|publish_revision|admin_set_public_visibility|admin_confirm_event_terms|admin_record_free_violation|admin_release_free_hold)$/.test(path)){
         try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_EVENT_[A-Z_]+|VA018_POSTER_[A-Z_]+|VA_CULTURE_ACTION_NOT_VERIFIED)$/.test(data.message))err.eventCode=data.message;}catch{}
@@ -99,7 +99,7 @@
   }
   function rpc(name,params={}){
     if(!token||Date.now()>=expires)throw Error('EXPIRED');
-    if(!['my_context','list_revisions','workspace_options','save_draft','save_draft_with_poster','event_get_poster','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order','sale_submit_request','sale_list_requests','sale_get_poster','sale_review_request','sale_cancel_request'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['my_context','list_revisions','workspace_options','save_draft','save_draft_with_poster','event_get_poster','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_card','directory_card_preview','participant_submit_profile_card','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order','sale_submit_request','sale_list_requests','sale_get_poster','sale_review_request','sale_cancel_request'].includes(name))throw Error('NOT_ALLOWED');
     return request('/rest/v1/rpc/'+name,params,token,true);
   }
   function safeError(err, phase){
@@ -1069,9 +1069,92 @@
   // Participant profile / venue requests use separate protected RPCs.
   // They never write the public catalog until an administrator approves.
   let profileData=null,profileEdit=null,profileOffset=0,profileSeq=0;
+  // 019 — extension of the existing 013 form and moderation request.
+  let profileCardData=null,profileCardSource=null,profileCardReady=false,profileCardEncoding=false;
+  const profileCardKeys=['description','website','facebook','instagram','telegram','youtube'];
+  const profileCardLabels={website:'Сайт',facebook:'Facebook',instagram:'Instagram',telegram:'Telegram',youtube:'YouTube'};
+  function profileCardMedia(data){
+    if(!data?.mime||!data?.base64)return null;
+    try{return eventPosterData(data);}catch{return null;}
+  }
+  function profileCardPreview(data){
+    const image=$('profile-card-image'),url=profileCardMedia(data);
+    image.hidden=!url;if(url)image.src=url;else image.removeAttribute('src');
+  }
+  function profileCardReset(){
+    profileCardSource=null;profileCardReady=false;profileCardEncoding=false;
+    if(!$('profile-card-fields'))return;
+    $('profile-card-image').removeAttribute('src');$('profile-card-image').hidden=true;
+    $('profile-card-file').value='';$('profile-card-remove').checked=false;
+    for(const key of profileCardKeys)$('profile-card-'+key).value='';
+    $('profile-card-fields').hidden=true;
+  }
+  function profileCardFill(data){
+    profileCardSource=data||{};
+    for(const key of profileCardKeys)$('profile-card-'+key).value=typeof data?.details?.[key]==='string'?data.details[key]:'';
+    $('profile-card-file').value='';$('profile-card-remove').checked=false;profileCardPreview(data);
+  }
+  async function profileCardOpen(previous,requestId){
+    if(!$('profile-card-fields')||!profileCardData||!profileEdit||profileEdit.kind!=='profile')return;
+    const edit=profileEdit,g=generation;flip('profile-card-fields',true);msg('profile-card-notice','');
+    profileCardFill(profileCardData);profileCardReady=true;edit.cardSource=null;
+    if(previous?.card_changed&&requestId){
+      profileCardReady=false;$('profile-submit').disabled=true;msg('profile-card-notice','Завантаження запропонованої картки…');
+      try{
+        const data=await rpc('directory_card_preview',{p_city:'kr',p_request:requestId});
+        if(g!==generation||profileEdit!==edit)return;
+        if(data&&data.details){profileCardFill(data);edit.cardSource=requestId;msg('profile-card-notice','Виправте картку та повторно надішліть на модерацію.');}
+        else{profileCardFill({...profileCardData,details:previous.card_details||profileCardData.details});msg('profile-card-notice','Попередній файл уже замінено. За потреби виберіть фото знову.');}
+      }catch(err){if(g===generation&&profileEdit===edit)msg('profile-card-notice','Не вдалося отримати попереднє фото. За потреби виберіть його знову.');}
+      finally{if(g===generation&&profileEdit===edit){profileCardReady=true;$('profile-submit').disabled=false;}}
+    }
+  }
+  async function profileCardFile(file){
+    if(!file||!['image/png','image/jpeg'].includes(file.type)||file.size<16||file.size>1048576)throw Error('VA019_IMAGE');
+    const bytes=new Uint8Array(await file.arrayBuffer());let str='';
+    for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    const encoded=btoa(str),image=new Image();image.src='data:'+file.type+';base64,'+encoded;
+    await image.decode();
+    if(image.naturalWidth>4096||image.naturalHeight>4096||!image.naturalWidth||!image.naturalHeight)throw Error('VA019_IMAGE');
+    return {mime:file.type,base64:encoded};
+  }
+  function profileCardAppend(parent,data,showImage=true){
+    if(!data?.details)return;
+    const d=data.details,box=make('div',undefined,'profile-card-extra');
+    if(showImage){const url=profileCardMedia(data);if(url){const img=make('img',undefined,'profile-card-image');img.alt='Фото або логотип учасника';img.src=url;box.append(img);}}
+    if(d.description)box.append(make('p',d.description,'profile-card-description'));
+    for(const key of Object.keys(profileCardLabels))if(d[key])box.append(make('p',profileCardLabels[key]+': '+d[key],'meta profile-card-link-text'));
+    if(box.children.length)parent.append(box);
+  }
+  function profileCardAddReview(parent,r){
+    if(r.kind!=='profile'||!r.payload?.card_changed)return;
+    const section=make('div',undefined,'profile-card-extra');
+    section.append(make('strong','Публічна картка учасника'));
+    profileCardAppend(section,{details:r.payload.card_details},false);
+    section.append(make('p',r.payload.card_has_image?'Запропоновано фото або логотип.':'У запропонованій картці немає зображення.','meta'));
+    if(r.payload.card_has_image&&['pending','returned'].includes(r.status)){
+      const area=make('div'),view=button('Переглянути фото',async()=>{
+        const g=generation;view.disabled=true;area.replaceChildren(make('p','Завантаження…','meta'));
+        try{
+          const data=await rpc('directory_card_preview',{p_city:'kr',p_request:r.id});
+          if(g!==generation||!area.isConnected)return;
+          const url=profileCardMedia(data);area.replaceChildren();
+          if(url){const img=make('img',undefined,'profile-card-image');img.src=url;img.alt='Запропоноване фото';area.append(img);}
+          else area.append(make('p','Зображення недоступне: можливо, запит уже розглянуто або замінено.','meta'));
+        }catch(err){if(g===generation&&area.isConnected)area.replaceChildren(make('p',safeError(err,'rpc'),'notice'));}
+        finally{if(g===generation&&view.isConnected)view.disabled=false;}
+      });
+      section.append(view,area);
+    }
+    parent.append(section);
+  }
+
   const profileStates={pending:'На модерації',approved:'Схвалено',returned:'На доопрацюванні',cancelled:'Скасовано'};
   const profileErrors={
     VA_DIRECTORY_INVALID:'Перевірте назву, район та обрані напрями.',
+    VA019_URL:'Вкажіть коректне HTTPS-посилання на відповідний сайт або соціальну мережу.',
+    VA019_IMAGE:'Фото має бути коректним PNG або JPEG до 1 МБ (до 4096 × 4096 пікселів).',
+    VA019_INVALID:'Перевірте опис та посилання.',
     VA_DIRECTORY_STALE:'Дані або стан запиту змінилися. Оновіть список. Якщо запит застарів, поверніть або скасуйте його та подайте зміни повторно.',
     VA_DIRECTORY_PENDING:'Для цієї картки вже є запит на модерації.',
     VA_DIRECTORY_UNCHANGED:'Дані не змінилися.',
@@ -1083,12 +1166,12 @@
   function profileClearForm(){
     profileEdit=null;
     if(!profileEnabled)return;
-    flip('profile-form',false);$('profile-form').reset();
+    flip('profile-form',false);$('profile-form').reset();profileCardReset();$('profile-submit').disabled=false;
     $('profile-types').replaceChildren();$('profile-styles').replaceChildren();
   }
   function resetProfile(){
     if(!profileEnabled)return;
-    profileSeq++;profileData=null;profileOffset=0;profileClearForm();
+    profileSeq++;profileData=null;profileCardData=null;profileOffset=0;profileClearForm();
     for(const id of ['profile-current','profile-venues','profile-requests'])$(id).replaceChildren();
     for(const id of ['profile-panel','profile-participant-view','profile-admin-view','profile-paging','profile-new-venue','nav-profile'])flip(id,false);
     $('profile-filter').value='pending';$('profile-refresh').disabled=false;$('profile-submit').disabled=false;
@@ -1131,7 +1214,7 @@
       label.append(check,make('span',t.name));box.append(label);
     }
   }
-  function profileOpenForm(kind,id=null,previous=null){
+  function profileOpenForm(kind,id=null,previous=null,previousId=null){
     if(!profileCanWrite()||busy||profilePending(kind,id))return;
     const record=kind==='profile'?profileData.profile:profileData.venues.find(v=>v.id===id);
     if(id&&!record)return;
@@ -1152,12 +1235,14 @@
       $('profile-venue-type').value=values.type||'';$('profile-address').value=values.address||'';
     }
     flip('profile-form',true);$('profile-name').focus();
+    if(kind==='profile'){if(profileCardData)profileCardOpen(previous,previousId);else msg('profile-message','Розширені дані картки недоступні. Оновіть профіль. Основні поля можна редагувати.');}else profileCardReset();
   }
   function renderProfile(){
     const canWrite=profileCanWrite(),profile=profileData.profile;
     const current=$('profile-current');current.replaceChildren();
     const card=make('article',undefined,'profile-card');card.append(make('h3','Мій профіль'));
     profileValues(card,profile,'profile');
+    if(profileCardData)profileCardAppend(card,profileCardData);
     if(canWrite){
       const edit=button('Редагувати профіль',()=>profileOpenForm('profile'));edit.disabled=profilePending('profile',null);card.append(edit);
     }
@@ -1188,7 +1273,7 @@
       const kind=r.kind==='profile'?'Зміни профілю':r.venue_id?'Зміни майданчика':'Новий майданчик';
       card.append(make('h3',(onlyCity?r.organization_name+' · ':'')+kind),make('p',(profileStates[r.status]||r.status)+' · '+dateLabel(r.submitted_at),'profile-status'));
       const compare=make('div',undefined,'profile-compare'),before=make('div'),after=make('div');
-      before.append(make('strong','Було на момент подання'));after.append(make('strong','Запропоновано'));profileValues(before,r.baseline,r.kind);profileValues(after,r.payload,r.kind);compare.append(before,after);card.append(compare);
+      before.append(make('strong','Було на момент подання'));after.append(make('strong','Запропоновано'));profileValues(before,r.baseline,r.kind);profileValues(after,r.payload,r.kind);compare.append(before,after);card.append(compare);profileCardAddReview(card,r);
       if(r.note)card.append(make('p','Коментар: '+r.note,'review-banner'));
       const actions=make('div',undefined,'hero-actions');
       if(onlyCity&&isAdmin()&&r.status==='pending'){
@@ -1205,7 +1290,7 @@
         if(r.status==='pending')actions.append(button('Скасувати запит',async()=>{
           if(confirm('Скасувати цей запит?')&&await profileAction('participant_cancel_directory',{p_city:'kr',p_org:profileOrg(),p_id:r.id}))await loadProfilePanel('Запит скасовано.');
         }));
-        if(r.status==='returned'&&!profilePending(r.kind,r.venue_id))actions.append(button('Виправити та подати знову',()=>profileOpenForm(r.kind,r.venue_id,r.payload)));
+        if(r.status==='returned'&&!profilePending(r.kind,r.venue_id))actions.append(button('Виправити та подати знову',()=>profileOpenForm(r.kind,r.venue_id,r.payload,r.id)));
       }
       if(actions.children.length)card.append(actions);
       list.append(card);
@@ -1214,7 +1299,7 @@
   async function loadProfilePanel(success=''){
     if(!profileEnabled||!activeWorkspace||busy||intakeBusy||(!profileOrg()&&!isAdmin()))return;
     const g=generation,seq=++profileSeq;
-    profileData=null;profileClearForm();for(const id of ['profile-current','profile-venues','profile-requests'])$(id).replaceChildren();
+    profileData=null;profileCardData=null;profileClearForm();for(const id of ['profile-current','profile-venues','profile-requests'])$(id).replaceChildren();
     flip('profile-participant-view',false);flip('profile-admin-view',isAdmin());flip('profile-paging',false);flip('profile-new-venue',false);
     $('profile-refresh').disabled=true;msg('profile-message','Завантаження…');
     try{
@@ -1224,6 +1309,8 @@
       profileData=data;
       if(profileOrg()){
         if(!data.profile||!Array.isArray(data.venues))throw Error('BAD_RESPONSE');
+        try{const card=await rpc('participant_card',{p_city:'kr',p_org:profileOrg()});if(g===generation&&seq===profileSeq&&card?.details)profileCardData=card;}catch{}
+        if(g!==generation||seq!==profileSeq)return;
         flip('profile-participant-view',true);renderProfile();
       }else{
         profileCount(data);flip('profile-paging',true);
@@ -1244,14 +1331,34 @@
     $('profile-filter').addEventListener('change',()=>{if(!busy){profileOffset=0;loadProfilePanel();}});
     $('profile-prev').addEventListener('click',()=>{if(!busy&&profileOffset>0){profileOffset-=50;loadProfilePanel();}});
     $('profile-next').addEventListener('click',()=>{if(!busy&&profileData&&profileOffset+50<Number(profileData.total)){profileOffset+=50;loadProfilePanel();}});
+    if($('profile-card-file')){
+      $('profile-card-file').addEventListener('change',async()=>{
+        const file=$('profile-card-file').files[0],edit=profileEdit,g=generation;
+        if(!file){profileCardPreview(profileCardSource);return;}
+        try{const data=await profileCardFile(file);if(g!==generation||profileEdit!==edit||$('profile-card-file').files[0]!==file)return;
+          $('profile-card-remove').checked=false;profileCardPreview(data);msg('profile-card-notice','');
+        }catch{if(g===generation&&profileEdit===edit&&$('profile-card-file').files[0]===file){$('profile-card-file').value='';profileCardPreview(profileCardSource);msg('profile-card-notice',profileErrors.VA019_IMAGE);}}
+      });
+      $('profile-card-remove').addEventListener('change',()=>{if($('profile-card-remove').checked){$('profile-card-file').value='';profileCardPreview(null);}else profileCardPreview(profileCardSource);});
+    }
     $('profile-form').addEventListener('submit',async ev=>{
-      ev.preventDefault();if(!profileEdit||!profileCanWrite()||busy)return;
+      ev.preventDefault();if(!profileEdit||!profileCanWrite()||busy||profileCardEncoding)return;
       const e=profileEdit,selected=id=>[...$(id).querySelectorAll('input:checked')].map(x=>x.value);
       const payload={name:$('profile-name').value.trim(),district:$('profile-district').value};
       if(e.kind==='profile'){payload.types=selected('profile-types');payload.music_styles=selected('profile-styles');}
       else{payload.type=$('profile-venue-type').value;payload.address=$('profile-address').value.trim();}
       if(payload.name.length<2||!payload.district||e.kind==='profile'&&(!payload.types.length||payload.types.length>10)||e.kind==='venue'&&!payload.type){msg('profile-message','Заповніть обов’язкові поля.');return;}
-      if(await profileAction('participant_submit_directory',{p_city:'kr',p_org:profileOrg(),p_kind:e.kind,p_venue:e.id,p_payload:payload,p_baseline:e.baseline}))await loadProfilePanel('Запит надіслано на модерацію.');
+      if(e.kind==='profile'&&profileCardData){
+        if(!profileCardReady)return;
+        const g=generation,org=profileOrg(),file=$('profile-card-file').files[0],remove=$('profile-card-remove').checked;
+        const card=Object.fromEntries(profileCardKeys.map(k=>[k,$('profile-card-'+k).value.trim()]));
+        let img=null;profileCardEncoding=true;$('profile-submit').disabled=true;
+        try{if(file)img=await profileCardFile(file);}
+        catch{if(g===generation&&profileEdit===e)msg('profile-message',profileErrors.VA019_IMAGE);return;}
+        finally{if(g===generation&&profileEdit===e){profileCardEncoding=false;$('profile-submit').disabled=false;}}
+        if(g!==generation||profileEdit!==e)return;
+        if(await profileAction('participant_submit_profile_card',{p_city:'kr',p_org:org,p_payload:payload,p_baseline:e.baseline,p_card:card,p_card_version:profileCardData.version||null,p_image_action:file?'replace':remove?'remove':'keep',p_image_mime:img?.mime||null,p_image_base64:img?.base64||null,p_source_request:e.cardSource||null}))await loadProfilePanel('Запит надіслано на модерацію.');
+      }else if(await profileAction('participant_submit_directory',{p_city:'kr',p_org:profileOrg(),p_kind:e.kind,p_venue:e.id,p_payload:payload,p_baseline:e.baseline}))await loadProfilePanel('Запит надіслано на модерацію.');
     });
   }
 
