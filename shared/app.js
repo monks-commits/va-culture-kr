@@ -1,7 +1,7 @@
 (async () => {
   'use strict';
   const page=document.body.dataset.page;
-  const livePages=['home','afisha','directions','participant','weekend','routes','venues','venue','venue-type','event'];
+  const livePages=['home','afisha','directions','participant','weekend','routes','venues','venue','venue-type','event','announcements'];
   const isLive=livePages.includes(page);
   let V=window.VA_PUBLIC?.base()||(isLive?{links:{main:'https://vash-admin.com/',tickets:'https://kr.vash-admin.com/afisha/',club:'https://vash-admin.com/club/',transport:'https://kr.gov.ua/upravlinnya-transportu-ta-telekomunikacziyi-1'}}:window.VA),loadError=null;
   const root=document.body.dataset.root||(page==='home'?'./':'../');
@@ -87,7 +87,7 @@
     new MutationObserver(scanPosters).observe(document.body,{childList:true,subtree:true});
   }
   const sort=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
-  const nav=[['home','Головна',publicLink('index.html')],['afisha','Афіша',href('afisha')],['together','На події разом','https://vash-admin.com/club/?section=together'],['offers','Акції та розіграші','https://vash-admin.com/club/?section=offers'],['directions','Учасники',href('directions')],['weekend','Вихідні на районі',href('weekend')],['routes','Маршрут',href('routes')]];
+  const nav=[['home','Головна',publicLink('index.html')],['afisha','Афіша',href('afisha')],['announcements','Оголошення',href('announcements')],['together','На події разом','https://vash-admin.com/club/?section=together'],['offers','Акції та розіграші','https://vash-admin.com/club/?section=offers'],['directions','Учасники',href('directions')],['weekend','Вихідні на районі',href('weekend')],['routes','Маршрут',href('routes')]];
   el('site-header').innerHTML=(isLive?'<div class="demo-bar">Пілотний запуск · підтверджені публікації учасників</div>':'<div class="demo-bar">Демонстраційний режим · приклади, не чинна афіша</div>')+'<header class="site-header"><div class="wrap header-inner"><a class="brand" href="'+e(publicLink('index.html'))+'"><span class="mark">VA</span><span>Культурний простір<br>Кривого Рогу</span></a><nav class="nav" aria-label="Основне меню">'+nav.map(([id,label,url])=>'<a '+(['together','offers'].includes(id)?'class="club-benefit" data-club-benefit="'+id+'" ':'')+(id===page||(id==='directions'&&['participant','venues','venue','venue-type'].includes(page))?'aria-current="page" ':'')+'href="'+e(url)+'">'+label+'</a>').join('')+'<a href="'+V.links.club+'">Клуб</a></nav><a class="action" href="'+root+'pilot/participant.html'+'">Інформація та вхід для учасників</a></div></header>';
   el('site-footer').innerHTML='<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Незалежна культурна платформа</p><div class="footer-links"><a href="'+V.links.main+'">Ваш Адмін</a><a href="'+e(href('afisha'))+'">Афіша</a><a href="https://vash-admin.com/afisha/howto.html">Як придбати квитки VA</a><a href="https://vash-admin.com/afisha/docs.html?doc=offer">Умови придбання квитків VA</a><a href="https://vash-admin.com/afisha/contacts.html">Контакти квиткового сервісу</a><a href="'+V.links.club+'">Клуб</a><a href="'+V.links.transport+'">Міський транспорт</a></div></div></footer>';
   // A brief introduction to Club benefits. Links still work directly if dialogs are unsupported.
@@ -142,7 +142,7 @@
     });
   }
   // Directions and participant views load filtered data in directions.js.
-  if(!isLive||['directions','participant'].includes(page))return;
+  if(!isLive||['directions','participant','announcements'].includes(page))return;
   if(!window.VA_PUBLIC){const notice=document.createElement('p');notice.className='notice';notice.textContent='Оновіть сторінку: публічний каталог ще не завантажився.';document.querySelector('main').prepend(notice);return;}
   const loading=document.createElement('p');loading.className='meta';loading.setAttribute('role','status');loading.textContent='Завантаження підтверджених даних…';document.querySelector('main').prepend(loading);
   try{V=await window.VA_PUBLIC.load(page==='event'&&/^va-ticket:[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/.test(params.get('id')||'')?{session:params.get('id')}:{});loading.remove();if(V.mirrorUnavailable){const notice=document.createElement('p');notice.className='notice';notice.textContent='Квиткова афіша VA тимчасово недоступна. Інші події відображаються без змін.';document.querySelector('main').prepend(notice);}}

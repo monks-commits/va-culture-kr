@@ -23,6 +23,7 @@
   let config=null, token=null, expires=0, generation=0, expiryTimer=null, email=null;
   let rights=null, options=null, selectedDraft=null, selectedReview=null, busy=false;
   let workspaces=[],activeWorkspace=null,workspaceLoading=false;
+  let adCabinet=null,adOpenAfterLogin=new URLSearchParams(location.search).get('view')==='announcements';
   let directory=null, directoryOffset=0, orgEdit=null, venueEdit=null, memberOrg=null;
   const roleNames={owner:'Власник організації',editor:'Редактор',viewer:'Перегляд',moderator:'Модератор Простору',admin:'Адміністратор Простору'};
   const statusNames={draft:'Чернетка',returned:'На доопрацюванні',submitted:'На модерації',approved:'Схвалено',withdrawn:'Знято з публікації'};
@@ -87,6 +88,7 @@
       if(rpc&&/\/(save_draft|submit_revision|review_revision|publish_revision|admin_set_public_visibility|admin_confirm_event_terms|admin_publish_event|admin_record_free_violation|admin_release_free_hold)$/.test(path)){
         try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_EVENT_[A-Z_]+|VA018_POSTER_[A-Z_]+|VA_CULTURE_(?:ACTION_NOT_VERIFIED|FUTURE_SESSION_REQUIRED|VENUE_UNAVAILABLE|NEWER_REVISION_PUBLISHED|BAD_TRANSITION))$/.test(data.message))err.eventCode=data.message;}catch{}
       }
+      if(rpc&&/\/announcement_[a-z_]+$/.test(path)){try{const data=await res.json();if(typeof data.message==='string'&&/^VA_AD_[A-Z_]+$/.test(data.message))err.adCode=data.message;}catch{}}
       if(rpc&&/\/sale_[a-z_]+$/.test(path)){try{const data=await res.json();if(typeof data.message==='string'&&/^VA_SALE_[A-Z_]+$/.test(data.message))err.saleCode=data.message;}catch{}}
       if(rpc&&/\/shop_[a-z0-9_]+$/.test(path)){
         try{const data=await res.json();if(typeof data.message==='string'&&/^VA_SHOP_[A-Z_]+$/.test(data.message))err.shopCode=data.message;}catch{}
@@ -99,7 +101,7 @@
   }
   function rpc(name,params={}){
     if(!token||Date.now()>=expires)throw Error('EXPIRED');
-    if(!['my_context','list_revisions','workspace_options','save_draft','save_draft_with_poster','event_get_poster','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_card','directory_card_preview','participant_submit_profile_card','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_publish_event','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order','sale_submit_request','sale_list_requests','sale_get_poster','sale_review_request','sale_cancel_request'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['my_context','list_revisions','workspace_options','save_draft','save_draft_with_poster','event_get_poster','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_card','directory_card_preview','participant_submit_profile_card','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_publish_event','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order','sale_submit_request','sale_list_requests','sale_get_poster','sale_review_request','sale_cancel_request','announcement_list','announcement_submit','announcement_withdraw','announcement_moderate'].includes(name))throw Error('NOT_ALLOWED');
     return request('/rest/v1/rpc/'+name,params,token,true);
   }
   function safeError(err, phase){
@@ -143,13 +145,14 @@
       flip('nav-intake',true);flip('nav-directory',true);flip('nav-new-organization',true);$('nav-new-organization').disabled=true;
     }
     flip('cabinet-nav',true);
+    adCabinet?.sync();
     if(profileEnabled)flip('nav-profile',w.kind==='participant'||isAdmin());
     if(saleEnabled)flip('nav-sale',w.kind==='participant'||isAdmin());
     try{
       await loadWorkspace();
       if(g===generation&&isAdmin()){await Promise.all([loadDirectory(),refreshQueueCounts(),refreshProfileCount(),refreshSaleCount()]);}
     }finally{
-      if(g===generation){workspaceLoading=false;$('refresh-context').disabled=false;$('workspace-select').disabled=false;}
+      if(g===generation){workspaceLoading=false;$('refresh-context').disabled=false;$('workspace-select').disabled=false;if(adOpenAfterLogin&&w.kind==='participant'&&adCabinet){adOpenAfterLogin=false;adCabinet.open();}}
     }
   }
   $('workspace-select').addEventListener('change',async()=>{
@@ -218,6 +221,7 @@
     try{return new Intl.DateTimeFormat('uk-UA',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Kyiv'}).format(new Date(value));}catch{return 'Невірний час';}
   };
   function resetWorkspace(){
+    adCabinet?.reset();
     if(cityOverview){
       flip('admin-queue-cards',false);flip('admin-org-card',false);
       if(cityServiceRoadmap)flip('admin-services-planned',false);
@@ -1849,6 +1853,7 @@
   }
 
   setupCabinetDialogs();
+  if(window.VA_AD_CABINET&&$('nav-announcements'))adCabinet=window.VA_AD_CABINET.mount({rpc,context:()=>activeWorkspace&&rights?{generation,city:'kr',admin:isAdmin(),org:activeWorkspace.kind==='participant'?activeWorkspace.record.id:null,writable:writableOrgs().length>0}:null});
   setupProfile();
   setupShop();
   setupSale();
