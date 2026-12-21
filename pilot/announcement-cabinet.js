@@ -4,24 +4,24 @@
   const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
   const button=(text,fn,cls='action secondary')=>{const b=make('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;};
   const option=(value,text)=>{const o=make('option',text);o.value=value;return o;};
-  const field=(label,control)=>{const wrap=make('label',undefined,'ad-field');wrap.append(make('span',label),control);return wrap;};
+  const field=(label,control)=>{const wrap=make('label',undefined,'va-board-field');wrap.append(make('span',label),control);return wrap;};
   const input=(max,min=0,kind='text')=>{const e=make('input');e.type=kind;e.maxLength=max;e.minLength=min;e.required=min>0;return e;};
   const area=(max,min,rows)=>{const e=make('textarea');e.maxLength=max;e.minLength=min;e.required=true;e.rows=rows;return e;};
   const messages={VA_AD_ACCESS:'Доступ відхилено. Перевірте роль та стан організації.',VA_AD_INVALID:'Перевірте поля оголошення та підтвердження контактів.',VA_AD_STALE:'Оголошення змінилося. Оновіть список і повторіть рішення.',VA_AD_ORG_INACTIVE:'Організація неактивна.',VA_AD_LIMIT:'Досягнуто ліміт 20 активних оголошень та заявок на модерації.'};
   function mount({rpc,context}){
     const nav=document.getElementById('nav-announcements');
-    const dialog=make('dialog',undefined,'cabinet-modal va-ad-dialog');
-    dialog.id='dialog-announcements';dialog.setAttribute('aria-labelledby','ad-cabinet-title');
-    const head=make('header',undefined,'modal-head'),heading=make('h2','Оголошення','modal-title');heading.id='ad-cabinet-title';heading.tabIndex=-1;
+    const dialog=make('dialog',undefined,'cabinet-modal va-board-dialog');
+    dialog.id='dialog-announcements';dialog.setAttribute('aria-labelledby','va-board-cabinet-title');
+    const head=make('header',undefined,'modal-head'),heading=make('h2','Оголошення','modal-title');heading.id='va-board-cabinet-title';heading.tabIndex=-1;
     const close=button('Закрити ×',closePanel,'action secondary modal-close');head.append(heading,close);
-    const body=make('div',undefined,'modal-body va-ad-body'),toolbar=make('div',undefined,'va-ad-toolbar');
+    const body=make('div',undefined,'modal-body va-board-body'),toolbar=make('div',undefined,'va-board-toolbar');
     const create=button('+ Подати оголошення',()=>edit(null),'action');
     const filter=make('select');filter.setAttribute('aria-label','Стан оголошення');
     for(const [v,t] of [['','Усі оголошення'],...Object.entries(statuses)])filter.append(option(v,t));
     const refresh=button('Оновити',()=>load());
     toolbar.append(create,filter,refresh);
     const message=make('p',undefined,'operation-status');message.setAttribute('role','status');message.setAttribute('aria-live','polite');
-    const form=make('form',undefined,'va-ad-form');form.hidden=true;form.autocomplete='off';
+    const form=make('form',undefined,'va-board-form');form.hidden=true;form.autocomplete='off';
     const formTitle=make('h3','Нове оголошення');
     const category=make('select');category.required=true;category.append(option('','Оберіть рубрику'));
     for(const [v,t] of Object.entries(categories))category.append(option(v,t));
@@ -29,12 +29,12 @@
     const description=area(2500,10,6),contact=input(300,3),link=input(500,0,'url');
     contact.placeholder='Телефон, email або контакт у соцмережі';link.placeholder='https://… (необов’язково)';
     const consent=make('input');consent.type='checkbox';consent.required=true;
-    const consentLabel=make('label',undefined,'va-ad-consent');consentLabel.append(consent,make('span','Підтверджую, що оголошення тематичне і вказані контакти можна публікувати.'));
+    const consentLabel=make('label',undefined,'va-board-consent');consentLabel.append(consent,make('span','Підтверджую, що оголошення тематичне і вказані контакти можна публікувати.'));
     const submit=make('button','Надіслати на модерацію','action');submit.type='submit';
     const cancel=button('Скасувати',()=>{if(!mutating){closeForm();load();}});
     const formActions=make('div',undefined,'hero-actions');formActions.append(submit,cancel);
     form.append(formTitle,field('Рубрика',category),field('Заголовок',title),field('Текст оголошення',description),field('Контакт для публікації',contact),field('Сайт або сторінка (необов’язково)',link),consentLabel,formActions);
-    const items=make('div',undefined,'va-ad-list'),pager=make('div',undefined,'hero-actions');
+    const items=make('div',undefined,'va-board-list'),pager=make('div',undefined,'hero-actions');
     const prev=button('← Попередні',()=>{if(!mutating&&offset>=30){offset-=30;load();}});
     const next=button('Наступні →',()=>{if(!mutating){offset+=30;load();}});pager.append(prev,next);pager.hidden=true;
     body.append(toolbar,message,form,items,pager);dialog.append(head,body);document.getElementById('session-panel').append(dialog);
@@ -63,9 +63,9 @@
       category.focus();
     }
     function card(row,c){
-      const card=make('article',undefined,'va-ad-card');
-      card.append(make('h3',row.title),make('p',[categories[row.category],statuses[row.status],c.admin?row.organization_name:''].filter(Boolean).join(' · '),'meta'),make('p',row.body,'va-ad-text'));
-      card.append(make('p','Контакт: '+row.public_contact,'va-ad-text'));
+      const card=make('article',undefined,'va-board-card');
+      card.append(make('h3',row.title),make('p',[categories[row.category],statuses[row.status],c.admin?row.organization_name:''].filter(Boolean).join(' · '),'meta'),make('p',row.body,'va-board-text'));
+      card.append(make('p','Контакт: '+row.public_contact,'va-board-text'));
       const validLink=url(row.public_url);if(validLink){const a=make('a','Посилання автора');a.href=validLink;a.target='_blank';a.rel='noopener noreferrer';card.append(a);}
       if(row.expires_at)card.append(make('p','Діє до '+date(row.expires_at),'meta'));
       if(row.moderation_note)card.append(make('p',row.moderation_note,'meta'));
