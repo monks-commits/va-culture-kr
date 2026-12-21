@@ -171,14 +171,19 @@
   }
   if(page==='afisha'){
     filterDistrict();el('category').innerHTML=options([...new Set(V.events.map(x=>x.type))],'Усі жанри');
-    el('period').innerHTML='<option value="">Усі дати</option><option value="today">Сьогодні</option><option value="weekend">Найближчі вихідні</option><option value="sat">'+e(dateLabel(V.dates.sat))+'</option><option value="sun">'+e(dateLabel(V.dates.sun))+'</option>';
-    if(params.get('period')==='weekend')el('period').value='weekend';
+    // Show actual published session dates in Kyiv time, not just the weekend dates.
+    const eventDates=[...new Set(V.events.map(x=>x.date))].sort();
+    const period=el('period');
+    period.innerHTML='<option value="">Усі дати</option><option value="today">Сьогодні</option><option value="weekend">Найближчі вихідні</option>'+eventDates.map(d=>'<option value="'+e(d)+'">'+e(dateLabel(d))+'</option>').join('');
+    const requestedPeriod=params.get('period');
+    const initialPeriod=requestedPeriod==='sat'?V.dates.sat:requestedPeriod==='sun'?V.dates.sun:requestedPeriod;
+    if([...period.options].some(o=>o.value===initialPeriod))period.value=initialPeriod;
     let selectedVenue=params.get('venue')||null, selectedVenueType=params.get('venueType')||null,selectedOrg=params.get('org')||null;
     if(selectedVenue)el('venue-note').textContent='Майданчик: '+(venue(selectedVenue)?.name||'Недоступний');
     else if(selectedVenueType)el('venue-note').textContent='Тип майданчика: '+(venueType(selectedVenueType)?.label||'Невідомий');
     else if(selectedOrg)el('venue-note').textContent='Події учасника';
     const render=()=>{const q=el('va-city-event-search').value.trim().toLocaleLowerCase('uk');const p=el('period').value;
-      const items=V.events.filter(x=>(!selectedOrg||x.organizer===selectedOrg)&&(!selectedVenue||x.venue===selectedVenue)&&(!selectedVenueType||venue(x.venue).typeId===selectedVenueType)&&(!q||(x.title+' '+venue(x.venue).name+' '+x.type).toLocaleLowerCase('uk').includes(q))&&(!el('district').value||x.district===el('district').value)&&(!el('category').value||x.type===el('category').value)&&(!el('free').checked||x.free)&&(!p||(p==='weekend'?[V.dates.sat,V.dates.sun].includes(x.date):x.date===V.dates[p]))).sort(sort);
+      const items=V.events.filter(x=>(!selectedOrg||x.organizer===selectedOrg)&&(!selectedVenue||x.venue===selectedVenue)&&(!selectedVenueType||venue(x.venue).typeId===selectedVenueType)&&(!q||(x.title+' '+venue(x.venue).name+' '+x.type).toLocaleLowerCase('uk').includes(q))&&(!el('district').value||x.district===el('district').value)&&(!el('category').value||x.type===el('category').value)&&(!el('free').checked||x.free)&&(!p||(p==='weekend'?[V.dates.sat,V.dates.sun].includes(x.date):x.date===(p==='today'?V.dates.today:p)))).sort(sort);
       el('count').textContent=loadError?'Дані недоступні':'Знайдено сеансів: '+items.length;showCards(el('results'),items);
     };
     ['va-city-event-search','district','category','period','free'].forEach(id=>el(id).addEventListener('input',render));
