@@ -3,12 +3,43 @@
   const page=document.body.dataset.page;
   const livePages=['home','afisha','directions','participant','weekend','routes','venues','venue','venue-type','event'];
   const isLive=livePages.includes(page);
-  let V=window.VA_PUBLIC?.base()||(isLive?{links:{main:'https://vash-admin.com/',tickets:'https://vash-admin.com/afisha',club:'https://vash-admin.com/club/',transport:'https://kr.gov.ua/upravlinnya-transportu-ta-telekomunikacziyi-1'}}:window.VA),loadError=null;
+  let V=window.VA_PUBLIC?.base()||(isLive?{links:{main:'https://vash-admin.com/',tickets:'https://kr.vash-admin.com/afisha/',club:'https://vash-admin.com/club/',transport:'https://kr.gov.ua/upravlinnya-transportu-ta-telekomunikacziyi-1'}}:window.VA),loadError=null;
   const root=document.body.dataset.root||(page==='home'?'./':'../');
   const el=id=>document.getElementById(id);
   const params=new URLSearchParams(location.search);
+  const attributionKeys=['campaign_id','utm_source','utm_medium','utm_campaign','utm_content','ref','va_source','fbclid'];
+  const attribution=new URLSearchParams();
+  for(const k of attributionKeys){const v=params.get(k);if(v&&v.length<=500)attribution.set(k,v);}
+  const withAttribution=q=>{const p=new URLSearchParams(q);for(const [k,v] of attribution)if(!p.has(k))p.set(k,v);return p;};
+  const publicLink=(p,q={})=>{const search=withAttribution(q).toString();return root+p+(search?'?'+search:'');};
+  const ticketBase='https://monks-commits.github.io/ticketing-core/site-project/pages/';
+  const validSeance=id=>/^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/.test(id||'');
+  function purchaseURL(x){
+    const raw=x.participation?.url;
+    if(x.participation?.kind!=='va_ticket'||!raw)return raw;
+    try{
+      const dest=new URL(raw);
+      // Convert the already-verified first-party legacy purchase link to its actual hall.
+      let id=dest.searchParams.get('seance')||dest.searchParams.get('seance_id');
+      if(dest.origin==='https://vash-admin.com'&&['/afisha','/afisha/','/afisha/index.html','/afisha.html'].includes(dest.pathname)&&validSeance(id)){
+        dest.href=ticketBase+'hall.html?seance='+encodeURIComponent(id);
+      }
+      if(dest.origin!=='https://monks-commits.github.io'||dest.pathname!=='/ticketing-core/site-project/pages/hall.html'||dest.searchParams.get('source')==='gateway'||dest.username||dest.password)return raw;
+      id=dest.searchParams.get('seance');if(!validSeance(id))return raw;
+      const campaign=(attribution.get('utm_campaign')||attribution.get('campaign_id')||'').trim();
+      for(const k of attributionKeys){const v=attribution.get(k);if(v&&k!=='campaign_id'&&!dest.searchParams.has(k))dest.searchParams.set(k,v);}
+      if(!/^(VAC|VAA)-[A-Za-z0-9_-]+$/.test(campaign)||campaign.length>160)return dest.href;
+      const entry=new URL(ticketBase+'campaign-entry.html');
+      entry.searchParams.set('campaign_id',campaign);entry.searchParams.set('seance_id',id);
+      entry.searchParams.set('utm_source',attribution.get('utm_source')||'va');
+      entry.searchParams.set('utm_medium',attribution.get('utm_medium')||'campaign');
+      entry.searchParams.set('utm_campaign',campaign);
+      for(const k of ['utm_content','ref']){const v=dest.searchParams.get(k);if(v)entry.searchParams.set(k,v);}
+      return entry.href;
+    }catch{return raw;}
+  }
   const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const href=(p,q={})=>root+p+'/index.html'+(Object.keys(q).length?'?'+new URLSearchParams(q):'');
+  const href=(p,q={})=>publicLink(p+'/index.html',q);
   const dateLabel=(s,opts={weekday:'short',day:'numeric',month:'short'})=>new Intl.DateTimeFormat('uk-UA',{...opts,timeZone:'Europe/Kyiv'}).format(new Date(s+'T12:00:00Z'));
   const venue=id=>V.venues.find(v=>v.id===id);
   const venueType=id=>V.venueTypes.find(t=>t.id===id);
@@ -20,7 +51,7 @@
     // Approved native links or precise links generated from the mapped public VA storefront.
     if(a.verified&&a.url&&window.VA_PUBLIC?.safeURL(a.url)){
       const intro=x.source==='va_ticket_storefront'?' data-va-ticket-session="'+e(x.sourceSessionId)+'" data-va-ticket-start="'+e(x.startsAt)+'" data-va-ticket-poster="'+e(x.posterUrl||'')+'" data-va-ticket-title="'+e(x.title)+'"':'';
-      return '<a class="'+cls+'" href="'+e(a.url)+'"'+intro+'>'+e(actionLabel(x))+'</a>';
+      return '<a class="'+cls+'" href="'+e(purchaseURL(x))+'"'+intro+'>'+e(actionLabel(x))+'</a>';
     }
     if(a.kind==='open_entry')return '<span class="pill free">Вільний вхід</span>';
     return '<span class="meta">Умови участі уточнюються</span>';
@@ -56,9 +87,9 @@
     new MutationObserver(scanPosters).observe(document.body,{childList:true,subtree:true});
   }
   const sort=(a,b)=>(a.date+a.time).localeCompare(b.date+b.time);
-  const nav=[['home','Головна',root+'index.html'],['afisha','Афіша',href('afisha')],['together','На події разом','https://vash-admin.com/club/?section=together'],['offers','Акції та розіграші','https://vash-admin.com/club/?section=offers'],['directions','Учасники',href('directions')],['weekend','Вихідні на районі',href('weekend')],['routes','Маршрут',href('routes')]];
-  el('site-header').innerHTML=(isLive?'<div class="demo-bar">Пілотний запуск · підтверджені публікації учасників</div>':'<div class="demo-bar">Демонстраційний режим · приклади, не чинна афіша</div>')+'<header class="site-header"><div class="wrap header-inner"><a class="brand" href="'+root+'index.html"><span class="mark">VA</span><span>Культурний простір<br>Кривого Рогу</span></a><nav class="nav" aria-label="Основне меню">'+nav.map(([id,label,url])=>'<a '+(['together','offers'].includes(id)?'class="club-benefit" data-club-benefit="'+id+'" ':'')+(id===page||(id==='directions'&&['participant','venues','venue','venue-type'].includes(page))?'aria-current="page" ':'')+'href="'+url+'">'+label+'</a>').join('')+'<a href="'+V.links.club+'">Клуб</a></nav><a class="action" href="'+root+'pilot/participant.html'+'">Інформація та вхід для учасників</a></div></header>';
-  el('site-footer').innerHTML='<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Незалежна культурна платформа</p><div class="footer-links"><a href="'+V.links.main+'">Ваш Адмін</a><a href="'+V.links.tickets+'">Квитковий сервіс</a><a href="'+V.links.club+'">Клуб</a><a href="'+V.links.transport+'">Міський транспорт</a></div></div></footer>';
+  const nav=[['home','Головна',publicLink('index.html')],['afisha','Афіша',href('afisha')],['together','На події разом','https://vash-admin.com/club/?section=together'],['offers','Акції та розіграші','https://vash-admin.com/club/?section=offers'],['directions','Учасники',href('directions')],['weekend','Вихідні на районі',href('weekend')],['routes','Маршрут',href('routes')]];
+  el('site-header').innerHTML=(isLive?'<div class="demo-bar">Пілотний запуск · підтверджені публікації учасників</div>':'<div class="demo-bar">Демонстраційний режим · приклади, не чинна афіша</div>')+'<header class="site-header"><div class="wrap header-inner"><a class="brand" href="'+e(publicLink('index.html'))+'"><span class="mark">VA</span><span>Культурний простір<br>Кривого Рогу</span></a><nav class="nav" aria-label="Основне меню">'+nav.map(([id,label,url])=>'<a '+(['together','offers'].includes(id)?'class="club-benefit" data-club-benefit="'+id+'" ':'')+(id===page||(id==='directions'&&['participant','venues','venue','venue-type'].includes(page))?'aria-current="page" ':'')+'href="'+e(url)+'">'+label+'</a>').join('')+'<a href="'+V.links.club+'">Клуб</a></nav><a class="action" href="'+root+'pilot/participant.html'+'">Інформація та вхід для учасників</a></div></header>';
+  el('site-footer').innerHTML='<footer class="site-footer"><div class="wrap footer-inner"><p>VA — Культурний простір Кривого Рогу<br>Незалежна культурна платформа</p><div class="footer-links"><a href="'+V.links.main+'">Ваш Адмін</a><a href="'+e(href('afisha'))+'">Афіша</a><a href="https://vash-admin.com/afisha/howto.html">Як придбати квитки VA</a><a href="https://vash-admin.com/afisha/docs.html?doc=offer">Умови придбання квитків VA</a><a href="https://vash-admin.com/afisha/contacts.html">Контакти квиткового сервісу</a><a href="'+V.links.club+'">Клуб</a><a href="'+V.links.transport+'">Міський транспорт</a></div></div></footer>';
   // A brief introduction to Club benefits. Links still work directly if dialogs are unsupported.
   const benefitDialog=document.createElement('dialog');
   if(typeof benefitDialog.showModal==='function'){
@@ -114,8 +145,17 @@
   if(!isLive||['directions','participant'].includes(page))return;
   if(!window.VA_PUBLIC){const notice=document.createElement('p');notice.className='notice';notice.textContent='Оновіть сторінку: публічний каталог ще не завантажився.';document.querySelector('main').prepend(notice);return;}
   const loading=document.createElement('p');loading.className='meta';loading.setAttribute('role','status');loading.textContent='Завантаження підтверджених даних…';document.querySelector('main').prepend(loading);
-  try{V=await window.VA_PUBLIC.load();loading.remove();if(V.mirrorUnavailable){const notice=document.createElement('p');notice.className='notice';notice.textContent='Квиткова афіша VA тимчасово недоступна. Інші події відображаються без змін.';document.querySelector('main').prepend(notice);}}
+  try{V=await window.VA_PUBLIC.load(page==='event'&&/^va-ticket:[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/.test(params.get('id')||'')?{session:params.get('id')}:{});loading.remove();if(V.mirrorUnavailable){const notice=document.createElement('p');notice.className='notice';notice.textContent='Квиткова афіша VA тимчасово недоступна. Інші події відображаються без змін.';document.querySelector('main').prepend(notice);}}
   catch(err){loadError=window.VA_PUBLIC?.errorText(err)||'Не вдалося підключити каталог.';loading.textContent=loadError;loading.className='notice';}
+  if(attribution.size){
+    for(const link of document.querySelectorAll('main a[href]')){
+      try{const u=new URL(link.getAttribute('href'),location.href);
+      if(u.origin===location.origin&&/\/index\.html$/.test(u.pathname)&&!u.pathname.includes('/pilot/')&&!u.pathname.includes('/apply/')){
+        for(const [k,v] of attribution)if(!u.searchParams.has(k))u.searchParams.set(k,v);
+        link.href=u.href;
+      }}catch{}
+    }
+  }
   const weekend=V.events.filter(x=>[V.dates.sat,V.dates.sun].includes(x.date)).sort(sort);
   const empty=message=>'<div class="empty">'+e(loadError||message)+'</div>';
   const options=(list,all)=>'<option value="">'+all+'</option>'+list.map(i=>'<option value="'+e(i)+'">'+e(i)+'</option>').join('');

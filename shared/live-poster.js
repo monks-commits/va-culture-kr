@@ -18,7 +18,12 @@
     const id=anchor.dataset.vaTicketSession;
     if(!/^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$/.test(id||''))return false;
     const hall='https://monks-commits.github.io/ticketing-core/site-project/pages/hall.html?seance='+encodeURIComponent(id);
-    if(anchor.href!==hall)return false;
+    const destination=new URL(anchor.href);
+    if(destination.origin!=='https://monks-commits.github.io'||destination.username||destination.password)return false;
+    const base='/ticketing-core/site-project/pages/';
+    const direct=destination.pathname===base+'hall.html'&&destination.searchParams.get('seance')===id&&destination.searchParams.get('source')!=='gateway';
+    const campaign=destination.pathname===base+'campaign-entry.html'&&destination.searchParams.get('seance_id')===id&&/^(VAC|VAA)-[A-Za-z0-9_-]+$/.test(destination.searchParams.get('campaign_id')||'');
+    if(!direct&&!campaign)return false;
     const date=Date.parse(anchor.dataset.vaTicketStart);
     if(!Number.isFinite(date)||date<=Date.now()){location.reload();return true;}
     if(current)return true;
@@ -42,7 +47,7 @@
       if(date<=Date.now()){location.reload();return;}
       // Hall is on the same origin. Preserve its existing transition poster.
       if(poster){try{sessionStorage.setItem('va_transition_poster:'+id,poster);sessionStorage.setItem('va_transition_poster',poster);}catch{}}
-      location.assign(hall);
+      location.assign(destination.href);
     };
     close.addEventListener('click',()=>cleanup(state));
     dialog.addEventListener('cancel',ev=>{ev.preventDefault();cleanup(state);});

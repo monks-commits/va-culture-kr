@@ -48,7 +48,7 @@
     ['creative-spaces','Творчі простори'],['art-schools','Школи мистецтв'],['cinemas','Кінотеатри та кінозали'],
     ['education-venues','Навчальні та концертні зали'],['outdoor-venues','Відкриті майданчики']
   ].map(([id,label])=>({id,label,type:label}));
-  const links={main:'https://vash-admin.com/',tickets:'https://vash-admin.com/afisha',club:'https://vash-admin.com/club/',transport:'https://kr.gov.ua/upravlinnya-transportu-ta-telekomunikacziyi-1'};
+  const links={main:'https://vash-admin.com/',tickets:'https://kr.vash-admin.com/afisha/',club:'https://vash-admin.com/club/',transport:'https://kr.gov.ua/upravlinnya-transportu-ta-telekomunikacziyi-1'};
   const tz='Europe/Kyiv';
   const parts=(date,options)=>Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,...options}).formatToParts(date).map(p=>[p.type,p.value]));
   const dateOf=d=>{const p=parts(d,{year:'numeric',month:'2-digit',day:'2-digit'});return p.year+'-'+p.month+'-'+p.day;};
@@ -110,7 +110,8 @@
     const rows=await r.json();
     return Array.isArray(rows)?safeURL(rows[0]?.live_poster_url):null;
   }
-  async function ticketEvents({org=null,venue=null,now=new Date(),publicVenues=null}={}){
+  async function ticketEvents({org=null,venue=null,now=new Date(),publicVenues=null,sourceSession=null}={}){
+    if(sourceSession!==null&&!publicSeanceId(sourceSession))return [];
     if((org&&org!==ticketSource.org)||(venue&&venue!==ticketSource.venue))return [];
     // site_directory enforces city, host and venue public visibility on the server.
     const vs=publicVenues||await venues({id:ticketSource.venue,org:ticketSource.org});
@@ -119,6 +120,7 @@
     const url=new URL(ticketSource.origin+'/rest/v1/seances');
     url.searchParams.set('select','id,show,date,time,poster_url,venue_id,active,status,archived,seance_visuals(poster_url,event_text,live_poster_url)');
     url.searchParams.set('active','eq.true');
+    if(sourceSession)url.searchParams.set('id','eq.'+sourceSession);
     url.searchParams.set('venue_id','in.(academy,academy-ruhu)');
     url.searchParams.set('date','gte.'+dateOf(now));
     url.searchParams.set('order','date.asc,time.asc,id.asc');
@@ -130,7 +132,7 @@
       const rows=await r.json();if(!Array.isArray(rows)||rows.length>100)throw Error('TICKET_SOURCE_BAD_RESPONSE');
       for(const row of rows){
         if(!row||row.active!==true||row.archived===true||!['academy','academy-ruhu'].includes(row.venue_id)||['archived','cancelled','canceled','postponed'].includes(String(row.status||'').toLowerCase().trim())||!publicSeanceId(row.id)||seen.has(row.id)||typeof row.show!=='string'||!row.show.trim())continue;
-        const d=kyivDateTime(row.date,row.time);if(!d||d<=now||d.getTime()>=end)continue;
+        const d=kyivDateTime(row.date,row.time);if(!d||d<=now||(!sourceSession&&d.getTime()>=end)||(sourceSession&&row.id!==sourceSession))continue;
         seen.add(row.id);
         const visual=Array.isArray(row.seance_visuals)?row.seance_visuals[0]:row.seance_visuals;
         const poster=safeURL(visual?.poster_url)||safeURL(row.poster_url);
@@ -157,7 +159,7 @@
       }).filter(x=>x.participation.kind==='open_entry'||x.participation.verified);
     if(session&&!ticketRequested)return native;
     try{
-      const mirrored=await ticketEvents({org,venue,now,publicVenues});
+      const mirrored=await ticketEvents({org,venue,now,publicVenues,sourceSession:ticketRequested?session.slice('va-ticket:'.length):null});
       // If a native event has the same verified purchase link, show only the
       // live mirrored event; never duplicate the same source session.
       const unique=native.filter(e=>!mirrored.some(t=>e.participation.kind==='va_ticket'&&(
@@ -186,8 +188,8 @@
     for(const key of ['description','website','facebook','instagram','telegram','youtube'])details[key]=typeof row.details[key]==='string'?row.details[key]:'';
     return {image,details};
   }
-  async function load(){
-    const now=new Date(),vs=await venues(),es=await events({now,publicVenues:vs}),V=base(now);
+  async function load({session=null}={}){
+    const now=new Date(),vs=await venues(),es=await events({now,publicVenues:vs,session}),V=base(now);
     const ids=new Set(vs.map(v=>v.id));
     V.venues=vs;V.events=es.filter(e=>ids.has(e.venue));V.mirrorUnavailable=!!es.mirrorUnavailable;return V;
   }
