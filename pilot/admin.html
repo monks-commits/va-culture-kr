@@ -15,19 +15,21 @@
 <script defer src="../shared/announcement-labels.js?v=043"></script>
 <script defer src="announcement-cabinet.js?v=044"></script>
 <script defer src="visit-cabinet.js?v=049"></script>
-<script defer src="pilot.js?v=049"></script>
+<script defer src="help-inbox.js?v=052"></script>
+<script defer src="pilot.js?v=052"></script>
 <link rel="stylesheet" href="announcement-cabinet.css?v=044">
 <link rel="stylesheet" href="profile.css?v=027">
 <link rel="stylesheet" href="../shared/organization-card.css?v=035">
 <link rel="stylesheet" href="event-terms.css?v=028">
 <link rel="stylesheet" href="service-shop.css?v=032">
 <link rel="stylesheet" href="visit-cabinet.css?v=049">
+<link rel="stylesheet" href="help-inbox.css?v=052">
 </head>
 <body data-entry="city" data-cabinet="login">
 <div id="cabinet-bar" hidden>VA · Кабінет адміністратора</div>
 <main class="wrap pilot admin-console">
 <header class="page-head admin-header" id="cabinet-header">
-<div><div class="admin-brand">VA · Культурний простір Кривого Рогу <span class="admin-version">0.49</span></div><h1 id="cabinet-title">Кабінет адміністратора</h1><p id="cabinet-description">Управління заявками, учасниками та подіями Кривого Рогу.</p></div>
+<div><div class="admin-brand">VA · Культурний простір Кривого Рогу <span class="admin-version">0.52</span></div><h1 id="cabinet-title">Кабінет адміністратора</h1><p id="cabinet-description">Управління заявками, учасниками та подіями Кривого Рогу.</p></div>
 <a class="admin-site-link" href="../index.html" target="_blank" rel="noopener noreferrer">Відкрити сайт ↗</a>
 </header>
 <div class="workspace-panel" id="config-panel" role="status">
@@ -66,6 +68,7 @@
 <button id="nav-sale" class="admin-tab" type="button" hidden>Заявки на продаж VA</button>
 <button id="nav-announcements" type="button" class="admin-tab" hidden>Оголошення</button>
 <button id="nav-events" class="admin-tab" type="button" hidden><span id="nav-events-title">Події та модерація</span><span id="nav-events-note" hidden></span></button>
+<button id="nav-help-inbox" class="admin-tab" type="button" hidden>Звернення <span id="help-inbox-badge" hidden></span></button>
 <button id="nav-visits" class="admin-tab" type="button" hidden>Відвідуваність</button>
 <button id="nav-catalog" class="admin-tab" type="button" hidden>Афіша</button>
 </div>
@@ -360,6 +363,16 @@
 <details class="visit-import"><summary>Назви адресатів з рекламного відділу</summary><p class="meta">У «Розповсюдження» натисніть «Зберегти архів JSON» та завантажте його тут. Будуть використані лише назви адресатів та відповідність рекламних кодів. Архів не передається на сервер.</p><label for="visit-import">Архів JSON</label> <input type="file" id="visit-import" accept=".json,application/json"><p id="visit-import-status" class="meta" role="status"></p></details>
 <p id="visit-status" class="meta" role="status"></p><div id="visit-report"></div>
 <p class="meta">Відвідування — сеанси браузера (новий після 30 хв неактивності або нової рекламної мітки); браузери — приблизний показник, не кількість людей. Повторні — браузери з кількома відвідуваннями в періоді. Заявки — фактично створені записи; джерело доступне тільки за наявності обліку. Переходи до квитків і Клубу — натискання, не покупки і не реєстрації. Перегляди дописів Facebook не включено. Статистика доступна за останні 90 днів; блокування та вимкнення обліку зменшують показники.</p>
+</div></dialog>
+<dialog id="help-inbox-modal" class="cabinet-modal" aria-labelledby="help-inbox-title">
+<header class="modal-head"><h2 class="modal-title" id="help-inbox-title">Звернення відвідувачів</h2><button id="help-inbox-close" class="action secondary modal-close" type="button">Закрити ×</button></header>
+<div class="modal-body">
+<div class="help-inbox-controls"><div class="field"><label for="help-inbox-filter">Стан</label><select id="help-inbox-filter"><option value="new">Нові</option><option value="all">Усі</option><option value="processing">Відповідь надсилається</option><option value="answered">Відповідь прийнята поштовим сервісом</option><option value="problem">Потребують перевірки</option><option value="closed">Закриті</option></select></div><button id="help-inbox-refresh" class="action" type="button">Оновити</button></div>
+<p id="help-inbox-status" class="meta" role="status" aria-live="polite"></p>
+<div id="help-inbox-counts" class="meta"></div>
+<div id="help-inbox-items"></div>
+<div class="help-inbox-pages"><button id="help-inbox-prev" class="action secondary" type="button" disabled>Попередні</button><span id="help-inbox-page" class="meta"></span><button id="help-inbox-next" class="action secondary" type="button" disabled>Наступні</button></div>
+<p class="meta">Адреса відвідувача не перевіряється автоматично. Перед відповіддю перевірте зміст звернення. «Прийнято поштовим сервісом» означає прийняття до відправлення, не гарантовану доставку чи прочитання. Для подальшого діалогу відвідувач може відповісти на лист.</p>
 </div></dialog>
 <noscript><p class="notice">Для входу потрібен JavaScript.</p></noscript>
 </main>

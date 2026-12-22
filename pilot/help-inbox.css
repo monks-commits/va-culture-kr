@@ -1,0 +1,15 @@
+#help-inbox-badge{margin-left:5px;padding:2px 7px;border-radius:12px;background:#b03d36;color:#fff;font-size:12px;font-weight:700}
+#help-inbox-modal .help-inbox-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:12px}
+#help-inbox-modal .help-inbox-controls .field{width:min(100%,310px);margin:0}
+#help-inbox-modal .help-inbox-card{border:1px solid #426079;border-radius:9px;padding:15px;margin:12px 0;background:#142538;overflow-wrap:anywhere}
+#help-inbox-modal .help-inbox-card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+#help-inbox-modal .help-inbox-state{background:#29435b;color:#d8e7f5;border-radius:7px;padding:4px 8px;font-size:12px}
+#help-inbox-modal .help-inbox-state.new{background:#275d8e;color:white}
+#help-inbox-modal .help-inbox-state.answered{background:#285c49;color:#e5faef}
+#help-inbox-modal .help-inbox-state.problem{background:#783c26;color:#fff2d5}
+#help-inbox-modal .help-inbox-question{white-space:pre-wrap;background:#101f2e;border:1px solid #314b61;border-radius:7px;padding:12px;line-height:1.5;margin:10px 0}
+#help-inbox-modal .help-inbox-answer{display:grid;gap:8px;margin-top:13px}
+#help-inbox-modal textarea{width:100%;min-width:0;resize:vertical}
+#help-inbox-modal .help-inbox-actions,#help-inbox-modal .help-inbox-pages{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#help-inbox-modal .help-inbox-card .action{margin-right:6px}
+#help-inbox-modal .help-inbox-controls select,#help-inbox-modal .help-inbox-controls select option{background:#101f2e;color:#e8f0f8;border-color:#426079;color-scheme:dark}
