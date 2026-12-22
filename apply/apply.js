@@ -16,11 +16,11 @@
   throw Error('NO_CONFIG');
  }
  async function rpc(name,params){
-  if(!['application_form','submit_application'].includes(name))throw Error('NOT_ALLOWED');
+  if(!['application_form','submit_application','submit_application_tracked'].includes(name))throw Error('NOT_ALLOWED');
   const headers={apikey:config.key,'Content-Type':'application/json','Content-Profile':schema,'Accept-Profile':schema};
   if(config.jwt)headers.Authorization='Bearer '+config.key;
   const res=await fetch(origin+'/rest/v1/rpc/'+name,{method:'POST',headers,body:JSON.stringify(params),credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
-  if(!res.ok)throw Error('SERVER_ERROR');return res.json();
+  if(!res.ok){const err=Error('SERVER_ERROR');err.status=res.status;throw err;}return res.json();
  }
  function row(t,target){
   const l=document.createElement('label');l.className='check';const input=document.createElement('input');input.type='checkbox';input.value=t.code;const span=document.createElement('span');span.textContent=t.name;l.append(input,span);target.append(l);
@@ -61,7 +61,13 @@
       cooperation:$('application-cooperation').value,website:$('application-site').value.trim(),notes:$('application-notes').value.trim(),consent:$('application-consent').checked};
    busy=true;submit.disabled=true;message.textContent='Надсилаємо…';
    try{
-    const data=await rpc('submit_application',{p_token:token,p_payload:payload});
+    let attribution=null;
+    try{attribution=await window.VA_VISITS?.applicationContext();}catch{}
+    let data;
+    if(attribution){
+      try{data=await rpc('submit_application_tracked',{p_token:token,p_payload:payload,...attribution});}
+      catch(err){if(err.status!==404)throw err;data=await rpc('submit_application',{p_token:token,p_payload:payload});}
+    }else data=await rpc('submit_application',{p_token:token,p_payload:payload});
     if(data?.status==='received'){
       form.reset();hide();status.textContent='';$('apply-complete').hidden=false;
       try{history.replaceState(null,'',location.pathname);}catch{}

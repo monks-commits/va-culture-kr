@@ -14,18 +14,20 @@
 <script defer src="config.js"></script>
 <script defer src="../shared/announcement-labels.js?v=043"></script>
 <script defer src="announcement-cabinet.js?v=044"></script>
-<script defer src="pilot.js?v=043"></script>
+<script defer src="visit-cabinet.js?v=049"></script>
+<script defer src="pilot.js?v=049"></script>
 <link rel="stylesheet" href="announcement-cabinet.css?v=044">
 <link rel="stylesheet" href="profile.css?v=027">
 <link rel="stylesheet" href="../shared/organization-card.css?v=035">
 <link rel="stylesheet" href="event-terms.css?v=028">
 <link rel="stylesheet" href="service-shop.css?v=032">
+<link rel="stylesheet" href="visit-cabinet.css?v=049">
 </head>
 <body data-entry="city" data-cabinet="login">
 <div id="cabinet-bar" hidden>VA · Кабінет адміністратора</div>
 <main class="wrap pilot admin-console">
 <header class="page-head admin-header" id="cabinet-header">
-<div><div class="admin-brand">VA · Культурний простір Кривого Рогу <span class="admin-version">0.33</span></div><h1 id="cabinet-title">Кабінет адміністратора</h1><p id="cabinet-description">Управління заявками, учасниками та подіями Кривого Рогу.</p></div>
+<div><div class="admin-brand">VA · Культурний простір Кривого Рогу <span class="admin-version">0.49</span></div><h1 id="cabinet-title">Кабінет адміністратора</h1><p id="cabinet-description">Управління заявками, учасниками та подіями Кривого Рогу.</p></div>
 <a class="admin-site-link" href="../index.html" target="_blank" rel="noopener noreferrer">Відкрити сайт ↗</a>
 </header>
 <div class="workspace-panel" id="config-panel" role="status">
@@ -64,6 +66,7 @@
 <button id="nav-sale" class="admin-tab" type="button" hidden>Заявки на продаж VA</button>
 <button id="nav-announcements" type="button" class="admin-tab" hidden>Оголошення</button>
 <button id="nav-events" class="admin-tab" type="button" hidden><span id="nav-events-title">Події та модерація</span><span id="nav-events-note" hidden></span></button>
+<button id="nav-visits" class="admin-tab" type="button" hidden>Відвідуваність</button>
 <button id="nav-catalog" class="admin-tab" type="button" hidden>Афіша</button>
 </div>
 <section class="admin-overview" aria-labelledby="management-heading">
@@ -350,6 +353,14 @@
 <div id="catalog-panel" class="section" hidden><h3>Внутрішній перегляд опублікованих подій</h3><p class="meta">Прогноз на 30 днів для внутрішнього перегляду. Публічна афіша Простору відображає дозволені події учасників та активовані підключені квиткові сеанси VA.</p><button id="catalog" type="button" class="action secondary">Перевірити афішу пілота</button><p id="catalog-message" role="status"></p><div id="catalog-list"></div></div>
 </section>
 </section>
+<dialog id="visit-modal" class="cabinet-modal" aria-labelledby="visit-title">
+<header class="modal-head"><h2 class="modal-title" id="visit-title">Відвідуваність Простору</h2><button id="visit-close" class="action secondary modal-close" type="button">Закрити ×</button></header>
+<div class="modal-body">
+<div class="visit-controls"><div class="field"><label for="visit-period">Період</label><select id="visit-period"><option value="1">Сьогодні</option><option value="7" selected>7 днів</option><option value="30">30 днів</option><option value="90">90 днів</option></select></div><button id="visit-refresh" class="action" type="button">Оновити</button></div>
+<details class="visit-import"><summary>Назви адресатів з рекламного відділу</summary><p class="meta">У «Розповсюдження» натисніть «Зберегти архів JSON» та завантажте його тут. Будуть використані лише назви адресатів та відповідність рекламних кодів. Архів не передається на сервер.</p><label for="visit-import">Архів JSON</label> <input type="file" id="visit-import" accept=".json,application/json"><p id="visit-import-status" class="meta" role="status"></p></details>
+<p id="visit-status" class="meta" role="status"></p><div id="visit-report"></div>
+<p class="meta">Відвідування — сеанси браузера (новий після 30 хв неактивності або нової рекламної мітки); браузери — приблизний показник, не кількість людей. Повторні — браузери з кількома відвідуваннями в періоді. Заявки — фактично створені записи; джерело доступне тільки за наявності обліку. Переходи до квитків і Клубу — натискання, не покупки і не реєстрації. Перегляди дописів Facebook не включено. Статистика доступна за останні 90 днів; блокування та вимкнення обліку зменшують показники.</p>
+</div></dialog>
 <noscript><p class="notice">Для входу потрібен JavaScript.</p></noscript>
 </main>
 </body></html>

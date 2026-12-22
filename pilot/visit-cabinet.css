@@ -1,0 +1,26 @@
+#visit-modal{width:min(1240px,96vw);max-height:92vh}
+#visit-modal .modal-body{overflow:auto}
+.visit-controls{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:12px}
+.visit-controls .field{margin:0;min-width:170px}
+.visit-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin:12px 0 24px}
+.visit-metric{border:1px solid #d8d0c4;border-radius:6px;padding:14px;background:#f7f4ec;display:flex;flex-direction:column;gap:6px}
+.visit-metric strong{font-size:1.8rem;line-height:1;color:#812e2b;font-variant-numeric:tabular-nums}
+.visit-metric span{font-size:.85rem;color:#5c564e}
+.visit-table-scroll{overflow-x:auto;margin:8px 0 22px}
+.visit-table{width:100%;border-collapse:collapse;min-width:420px;font-size:.85rem}
+.visit-table td,.visit-table th{text-align:left;padding:9px;border-bottom:1px solid #ded9ce;vertical-align:top;overflow-wrap:anywhere}
+.visit-table th{background:#efeae0;color:#51493e;white-space:nowrap}
+.visit-table td:nth-child(n+3){font-variant-numeric:tabular-nums}
+.visit-import{border:1px solid #d8d0c4;border-radius:6px;padding:10px;margin:10px 0}
+.visit-import summary{cursor:pointer}
+@media(max-width:600px){.visit-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.visit-metric{padding:10px}.visit-metric strong{font-size:1.4rem}}
+/* Match the existing independent dark city console; dialog is outside .admin-console. */
+#visit-modal select{background:#122235;color:#edf3fa;border:1px solid #49627b;color-scheme:dark}
+#visit-modal .visit-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+#visit-modal .visit-metric{background:#142335;border-color:#385069;flex-direction:row;align-items:center;gap:12px;padding:11px 14px;min-height:60px}
+#visit-modal .visit-metric strong{color:#8ec4f6}
+#visit-modal .visit-metric span{color:#b0c2d4}
+#visit-modal .visit-table th{background:#20374e;color:#e4edf7}
+#visit-modal .visit-table td,#visit-modal .visit-table th{border-bottom-color:#385069}
+#visit-modal .visit-import{border-color:#385069}
+@media(max-width:650px){#visit-modal .visit-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#visit-modal .visit-metric{flex-direction:column;align-items:flex-start;padding:9px;gap:4px}}
