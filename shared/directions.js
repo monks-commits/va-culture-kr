@@ -125,7 +125,7 @@
       const vList=node('div',undefined,'participant-grid'),eList=node('div',undefined,'participant-grid');
       for(const v of vs){
         const a=node('article',undefined,'participant-card'),h=node('h3');h.append(link(v.name,root+'venue/index.html?id='+encodeURIComponent(v.id)));
-        a.append(h,node('p',[v.type,v.district,v.address].filter(Boolean).join(' · '),'meta'));vList.append(a);
+        a.append(h,node('p',[v.type,v.district,v.address].filter(Boolean).join(' · '),'meta'));vList.append(a);window.VAVenue?.mount(v,a,'tile');
       }
       if(es.mirrorUnavailable)eSection.append(node('p','Квиткова афіша VA тимчасово недоступна.','notice'));
       for(const x of es){

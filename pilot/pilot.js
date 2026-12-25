@@ -83,8 +83,8 @@
       if(rpc&&/\/admin_(review_application|connect_application|create_application_link|revoke_application_link|resolve_application|request_activation)$/.test(path)){
         try{const body=await res.json();if(typeof body.message==='string'&&/^VA_INTAKE_[A-Z_]+$/.test(body.message))err.intakeCode=body.message;}catch{}
       }
-      if(rpc&&/\/(participant_(submit|cancel)_directory|participant_submit_profile_card|admin_review_directory)$/.test(path)){
-        try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_DIRECTORY_[A-Z_]+|VA019_(URL|IMAGE|INVALID))$/.test(data.message))err.directoryCode=data.message;}catch{}
+      if(rpc&&/\/(participant_(submit|cancel)_directory|participant_submit_profile_card|participant_submit_venue_card|admin_review_directory)$/.test(path)){
+        try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_DIRECTORY_[A-Z_]+|VA019_(URL|IMAGE|INVALID)|VA024_(IMAGE|INVALID))$/.test(data.message))err.directoryCode=data.message;}catch{}
       }
       if(rpc&&/\/(save_draft|submit_revision|review_revision|publish_revision|admin_set_public_visibility|admin_confirm_event_terms|admin_publish_event|admin_record_free_violation|admin_release_free_hold)$/.test(path)){
         try{const data=await res.json();if(typeof data.message==='string'&&/^(VA_EVENT_[A-Z_]+|VA018_POSTER_[A-Z_]+|VA_CULTURE_(?:ACTION_NOT_VERIFIED|FUTURE_SESSION_REQUIRED|VENUE_UNAVAILABLE|NEWER_REVISION_PUBLISHED|BAD_TRANSITION))$/.test(data.message))err.eventCode=data.message;}catch{}
@@ -102,7 +102,7 @@
   }
   function rpc(name,params={}){
     if(!token||Date.now()>=expires)throw Error('EXPIRED');
-    if(!['my_context','list_revisions','workspace_options','save_draft','save_draft_with_poster','event_get_poster','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_card','directory_card_preview','participant_submit_profile_card','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_publish_event','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order','sale_submit_request','sale_list_requests','sale_get_poster','sale_review_request','sale_cancel_request','announcement_list','announcement_submit','announcement_withdraw','announcement_moderate','admin_visit_report','admin_help_list','admin_help_reply','admin_help_close'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['venue_card_read','participant_submit_venue_card','my_context','list_revisions','workspace_options','save_draft','save_draft_with_poster','event_get_poster','submit_revision','review_revision','publish_revision','withdraw_publication','public_catalog','admin_directory','admin_save_organization','admin_save_organization_v2','admin_save_organization_v3','admin_save_venue','admin_set_member','admin_set_public_visibility','admin_create_application_link','admin_revoke_application_link','admin_applications','admin_review_application','admin_connect_application','admin_resolve_application','admin_request_activation','participant_profile','participant_card','directory_card_preview','participant_submit_profile_card','participant_submit_directory','participant_cancel_directory','admin_directory_changes','admin_review_directory','admin_confirm_event_terms','admin_publish_event','admin_record_free_violation','admin_release_free_hold','shop_catalog','shop_admin_catalog','shop_admin_save_service','shop_admin_save_tariff','shop_admin_prepare_orders','shop_create_order_v2','shop_admin_save_discount','shop_orders','shop_admin_orders','shop_cancel_order','sale_submit_request','sale_list_requests','sale_get_poster','sale_review_request','sale_cancel_request','announcement_list','announcement_submit','announcement_withdraw','announcement_moderate','admin_visit_report','admin_help_list','admin_help_reply','admin_help_close'].includes(name))throw Error('NOT_ALLOWED');
     return request('/rest/v1/rpc/'+name,params,token,true);
   }
   function safeError(err, phase){
@@ -1157,7 +1157,95 @@
   }
 
   const profileStates={pending:'На модерації',approved:'Схвалено',returned:'На доопрацюванні',cancelled:'Скасовано'};
+  // Venue cards are separate from the organization cover and never set visibility.
+  async function vcJPEG(file){
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>16*1024*1024)throw Error();
+    const pic=await createImageBitmap(file);
+    try{
+      if(pic.width*pic.height>50000000)throw Error();
+      const c=document.createElement('canvas');
+      for(const [width,quality] of [[1440,.84],[1280,.77],[1080,.72],[900,.67],[720,.6],[560,.55]]){
+        const s=Math.min(1,width/Math.max(pic.width,pic.height));
+        c.width=Math.max(1,Math.round(pic.width*s));c.height=Math.max(1,Math.round(pic.height*s));
+        const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(pic,0,0,c.width,c.height);
+        const data=c.toDataURL('image/jpeg',quality);
+        if(data.startsWith('data:image/jpeg;base64,')&&data.length<218450)return data.split(',')[1];
+      }throw Error();
+    }finally{pic.close()}
+  }
+  function vcRender(edit){
+    const box=$('vc-previews'),list=edit.photos;box.replaceChildren();
+    list.forEach((src,i)=>{
+      const item=make('div');
+      item.append(VAVenue.gallery([src],'Фото майданчика',true));
+      if(i===0)item.append(make('strong','Обкладинка'));
+      else item.append(button('На обкладинку',()=>{if(!edit.ready||busy)return;list.unshift(...list.splice(i,1));vcRender(edit)},'vc-control'));
+      item.append(button('Вилучити',()=>{if(!edit.ready||busy)return;list.splice(i,1);vcRender(edit);msg('vc-status','')},'vc-control'));
+      box.append(item);
+    });
+    $('vc-files').disabled=!edit.ready||list.length>=6;
+    msg('vc-count','Фото · '+list.length+' з 6');
+  }
+  async function vcOpen(edit,request){
+    const org=profileOrg();edit.ready=false;edit.photos=[];edit.version=null;
+    $('vc-fields').disabled=true;$('profile-submit').disabled=true;
+    for(const id of ['vc-files','vc-desc','vc-cap','vc-access'])$(id).value='';
+    vcRender(edit);msg('vc-status','Завантаження…');
+    try{
+      const card=edit.id||request?await rpc('venue_card_read',{p_city:'kr',p_org:org,p_venue:edit.id,p_request:request}):{photos:[],details:{}};
+      if(profileEdit!==edit)return;
+      edit.version=card.version||null;edit.photos=card.photos;
+      $('vc-desc').value=card.details.description||'';$('vc-cap').value=card.details.capacity||'';
+      $('vc-access').value=card.details.accessibility||'';
+      edit.ready=true;$('vc-fields').disabled=false;$('profile-submit').disabled=false;
+      vcRender(edit);msg('vc-status','');
+    }catch{if(profileEdit===edit)msg('vc-status','Не вдалося отримати дані майданчика. Закрийте форму й оновіть список.')}
+  }
+  async function vcPick(){
+    const edit=profileEdit,input=$('vc-files'),files=[...input.files];input.value='';
+    if(!edit?.ready||busy||!files.length)return;
+    if(files.length+edit.photos.length>6){msg('vc-status','Загалом можна додати до 6 фото.');return}
+    edit.ready=false;input.disabled=true;$('profile-submit').disabled=true;
+    try{
+      const batch=[];
+      for(const f of files){
+        if(profileEdit!==edit)return;
+        msg('vc-status','Обробляємо фото '+(batch.length+1)+' з '+files.length+'…');
+        batch.push(await vcJPEG(f));
+      }
+      if(profileEdit!==edit)return;
+      edit.photos.push(...batch);msg('vc-status','');
+    }catch{if(profileEdit===edit)msg('vc-status','Вибрані файли не додано. Перевірте формат і розмір кожного фото.')}
+    finally{if(profileEdit===edit){edit.ready=true;$('profile-submit').disabled=false;vcRender(edit)}}
+  }
+  async function vcReview(box,r,approve){
+    const target=make('section',undefined,'vc-panel'),g=generation;
+    target.append(make('strong','Картка майданчика · фото: '+r.payload.photo_count));
+    const area=make('div');target.append(area);box.append(target);
+    if(approve)approve.disabled=true;
+    const fetchCard=async()=>{
+      area.replaceChildren(make('p','Завантаження картки…'));
+      try{
+        const c=await rpc('venue_card_read',{p_city:'kr',p_org:r.organization_id,p_venue:r.venue_id,p_request:r.id});
+        if(g!==generation||!area.isConnected)return;
+        area.replaceChildren();VAVenue.details(area,c.details);
+        if(c.photos.length)area.append(VAVenue.gallery(c.photos,r.payload.name,true));
+        else area.append(make('p','Після схвалення фото не буде.'));
+        if(approve)approve.disabled=false;
+      }catch{area.replaceChildren(button('Повторити завантаження картки',fetchCard))}
+    };
+    if(approve&&window.IntersectionObserver){
+      const watch=new IntersectionObserver(entries=>{
+        if(entries.some(x=>x.isIntersecting)){watch.disconnect();fetchCard()}
+      },{rootMargin:'150px'});
+      area.append(button('Переглянути картку',()=>{watch.disconnect();fetchCard()}));
+      watch.observe(target);
+    }else if(approve)await fetchCard();
+    else area.append(button('Переглянути картку',fetchCard));
+  }
   const profileErrors={
+    VA024_IMAGE:'Не вдалося зберегти фото. Виберіть інший файл.',
+    VA024_INVALID:'Перевірте дані майданчика та кількість фото.',
     VA_DIRECTORY_INVALID:'Перевірте назву, район та обрані напрями.',
     VA019_URL:'Вкажіть коректне HTTPS-посилання на відповідний сайт або соціальну мережу.',
     VA019_IMAGE:'Фото має бути коректним PNG або JPEG до 1 МБ (до 4096 × 4096 пікселів).',
@@ -1228,6 +1316,7 @@
     const baseline=record?{...record}:null;if(baseline)delete baseline.id;
     profileEdit={kind,id,baseline};
     const values=previous||baseline||{};
+    $('vc-fields').disabled=true;$('profile-submit').disabled=false;
     msg('profile-message','');msg('profile-form-heading',kind==='profile'?'Редагування профілю':id?'Редагування майданчика':'Новий майданчик');
     $('profile-name').value=values.name||'';
     setOptions($('profile-district'),[['','Оберіть район'],...profileData.districts.map(d=>[d.code,d.name]),...(kind==='profile'?[['citywide','Усе місто / без постійного майданчика']]:[])]);
@@ -1242,7 +1331,7 @@
       $('profile-venue-type').value=values.type||'';$('profile-address').value=values.address||'';
     }
     flip('profile-form',true);$('profile-name').focus();
-    if(kind==='profile'){if(profileCardData)profileCardOpen(previous,previousId);else msg('profile-message','Розширені дані картки недоступні. Оновіть профіль. Основні поля можна редагувати.');}else profileCardReset();
+    if(kind==='profile'){if(profileCardData)profileCardOpen(previous,previousId);else msg('profile-message','Розширені дані картки недоступні. Оновіть профіль. Основні поля можна редагувати.');}else {profileCardReset();vcOpen(profileEdit,previous?.venue_card_changed?previousId:null);}
   }
   function renderProfile(){
     const canWrite=profileCanWrite(),profile=profileData.profile;
@@ -1299,6 +1388,9 @@
         }));
         if(r.status==='returned'&&!profilePending(r.kind,r.venue_id))actions.append(button('Виправити та подати знову',()=>profileOpenForm(r.kind,r.venue_id,r.payload,r.id)));
       }
+      if(r.kind==='venue'&&r.payload?.venue_card_changed&&['pending','returned'].includes(r.status)){
+        vcReview(card,r,onlyCity&&r.status==='pending'?actions.firstElementChild:null);
+      }
       if(actions.children.length)card.append(actions);
       list.append(card);
     }
@@ -1329,6 +1421,7 @@
     finally{if(g===generation&&seq===profileSeq)$('profile-refresh').disabled=false;}
   }
   function setupProfile(){
+    $('vc-files').addEventListener('change',vcPick);
     if(!profileEnabled)return;
     makeDialog('profile-panel',onlyCity?'Зміни профілів та майданчиків':'Профіль та майданчики');
     $('nav-profile').addEventListener('click',()=>{if(activeWorkspace&&!busy&&!intakeBusy&&(profileOrg()||isAdmin())){flip('profile-panel',true);openDialog('profile-panel');profileOffset=0;loadProfilePanel();}});
@@ -1365,6 +1458,11 @@
         finally{if(g===generation&&profileEdit===e){profileCardEncoding=false;$('profile-submit').disabled=false;}}
         if(g!==generation||profileEdit!==e)return;
         if(await profileAction('participant_submit_profile_card',{p_city:'kr',p_org:org,p_payload:payload,p_baseline:e.baseline,p_card:card,p_card_version:profileCardData.version||null,p_image_action:file?'replace':remove?'remove':'keep',p_image_mime:img?.mime||null,p_image_base64:img?.base64||null,p_source_request:e.cardSource||null}))await loadProfilePanel('Запит надіслано на модерацію.');
+      }else if(e.kind==='venue'){
+        if(!e.ready)return;
+        const details={capacity:$('vc-cap').value,description:$('vc-desc').value.trim(),accessibility:$('vc-access').value.trim()};
+        if(await profileAction('participant_submit_venue_card',{p_city:'kr',p_org:profileOrg(),p_venue:e.id,p_payload:payload,p_baseline:e.baseline,p_version:e.version,p_details:details,p_photos:e.photos}))
+          await loadProfilePanel('Запит про майданчик надіслано на модерацію.');
       }else if(await profileAction('participant_submit_directory',{p_city:'kr',p_org:profileOrg(),p_kind:e.kind,p_venue:e.id,p_payload:payload,p_baseline:e.baseline}))await loadProfilePanel('Запит надіслано на модерацію.');
     });
   }

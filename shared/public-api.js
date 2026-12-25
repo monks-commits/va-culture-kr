@@ -21,7 +21,7 @@
     try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?u.href:null;}catch{return null;}
   };
   async function rpc(name,args){
-    if(!['site_directory','site_events','site_event_poster','site_organization_card','site_announcements'].includes(name))throw Error('NOT_ALLOWED');
+    if(!['site_venue_card','site_directory','site_events','site_event_poster','site_organization_card','site_announcements'].includes(name))throw Error('NOT_ALLOWED');
     const c=config(),headers={'apikey':c.key,'Content-Type':'application/json','Content-Profile':SCHEMA,'Accept-Profile':SCHEMA};
     if(c.jwt)headers.Authorization='Bearer '+c.key;
     const r=await fetch(ORIGIN+'/rest/v1/rpc/'+name,{
@@ -195,5 +195,5 @@
   }
   const errorText=e=>e?.message==='NO_CONFIG'?'Технічне підключення сайту ще не налаштовано.':e?.message==='TOO_MANY_RESULTS'?'Забагато результатів. Звузьте пошук.':'Не вдалося завантажити дані. Спробуйте оновити сторінку пізніше.';
   const announcements=(params)=>rpc('site_announcements',{p_city:'kr',...params});
-  window.VA_PUBLIC=Object.freeze({announcements,base,orgs,venues,events,load,uuid,safeURL,errorText,livePoster,eventPoster,organizationCard});
+  window.VA_PUBLIC=Object.freeze({venueCard:async(id,cover)=>uuid(id)?(await rpc('site_venue_card',{p_city:'kr',p_venue:id,p_cover:cover}))[0]:null,announcements,base,orgs,venues,events,load,uuid,safeURL,errorText,livePoster,eventPoster,organizationCard});
 })();

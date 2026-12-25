@@ -163,7 +163,8 @@
   const showCards=(target,items)=>{target.innerHTML=items.length?items.map(card).join(''):empty('За вибраними параметрами опублікованих подій немає.');};
   const categoryCards=()=>V.venueTypes.map(t=>'<a class="venue-type" href="'+href('venues',{type:t.id})+'"><span>'+e(t.label)+'</span><span aria-hidden="true">→</span></a>').join('');
   const venueCard=v=>'<article class="venue"><a class="venue-img" href="'+venueURL(v)+'" aria-label="'+e(v.name)+'">'+(v.img?'<img src="'+root+'assets/'+e(v.img)+'" alt="'+e(v.name)+'" loading="lazy">':e(v.type))+'</a><div class="venue-body"><p class="meta">'+e(v.type)+'</p><h3><a href="'+venueURL(v)+'">'+e(v.name)+'</a></h3><p>'+e([v.district,v.address].filter(Boolean).join(' · '))+'</p><div class="venue-actions"><a class="text-link" href="'+venueURL(v)+'">Профіль →</a><a class="text-link" href="'+href('afisha',{venue:v.id})+'">Події →</a></div></div></article>';
-  const showVenues=(target,items)=>{target.innerHTML=items.length?items.map(venueCard).join(''):empty('У цьому розділі поки немає опублікованих майданчиків.');};
+  const showVenues=(target,items)=>{target.innerHTML=items.length?items.map(venueCard).join(''):empty('У цьому розділі поки немає опублікованих майданчиків.');
+    target.querySelectorAll('.venue-img').forEach((box,i)=>window.VAVenue?.mount(items[i],box,'cover'));};
   if(page==='home'){
     el('venue-types').innerHTML=categoryCards();
     el('districts').innerHTML=V.districts.map(d=>'<a class="district" href="'+href('weekend',{district:d})+'">'+e(d)+'<span>'+(loadError?'—':weekend.filter(x=>x.district===d).length)+' подій →</span></a>').join('');
@@ -224,6 +225,7 @@
     const t=venueType(v.typeId);
     document.title=v.name+' — VA';
     el('venue-detail').innerHTML='<p class="breadcrumbs"><a href="'+href('venues')+'">Майданчики</a> / <a href="'+href('venues',{type:t.id})+'">'+e(t.label)+'</a></p><div class="venue-profile">'+(v.img?'<img class="venue-photo" src="'+root+'assets/'+e(v.img)+'" alt="'+e(v.name)+'">':'')+'<div><p class="eyebrow">'+e(v.type)+'</p><h1>'+e(v.name)+'</h1><p>'+e([v.district,v.address].filter(Boolean).join(' · '))+'</p><p><a class="text-link" href="'+href('participant',{id:v.organizationId})+'">'+e(v.organizationName)+'</a></p></div></div>';
+    window.VAVenue?.mount(v,el('venue-detail').querySelector('.venue-profile'),'full');
     el('venue-afisha').href=href('afisha',{venue:v.id});
     showCards(el('venue-events'),V.events.filter(x=>x.venue===v.id).sort(sort));
   }
